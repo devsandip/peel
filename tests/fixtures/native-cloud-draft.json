@@ -1,0 +1,39 @@
+{
+  "version": 2,
+  "collectionId": "cloud-fixture",
+  "noteId": "draft-1",
+  "generation": 1,
+  "baseRevision": 0,
+  "base": null,
+  "current": {
+    "kind": "upsert",
+    "snapshot": {
+      "schemaVersion": 1,
+      "collectionId": "cloud-fixture",
+      "noteId": "draft-1",
+      "bodyMarkdown": "Synthetic native Cloud draft\nनोट 中文 café\n- [ ] ##work",
+      "state": "active",
+      "createdAt": "2026-12-23T00:00:00.000Z",
+      "updatedAt": "2026-12-23T00:00:00.000Z",
+      "deletedAt": null,
+      "purgeAfter": null
+    }
+  },
+  "pending": {
+    "kind": "upsert",
+    "snapshot": {
+      "schemaVersion": 1,
+      "collectionId": "cloud-fixture",
+      "noteId": "draft-1",
+      "bodyMarkdown": "Synthetic native Cloud draft\nनोट 中文 café\n- [ ] ##work",
+      "state": "active",
+      "createdAt": "2026-12-23T00:00:00.000Z",
+      "updatedAt": "2026-12-23T00:00:00.000Z",
+      "deletedAt": null,
+      "purgeAfter": null
+    }
+  },
+  "inFlight": null,
+  "observed": null,
+  "conflict": null
+}
