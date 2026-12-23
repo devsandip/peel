@@ -13,6 +13,7 @@
     "mac:dev": "cd apps/native && tauri dev",
     "mac:build": "cd apps/native && tauri build --bundles app",
     "iphone:build": "pnpm --filter @peel/iphone ios:build",
+    "iphone:device:build": "node scripts/build-iphone-device.mjs",
     "test:iphone": "playwright test --config apps/iphone/playwright.config.ts",
     "format": "prettier --write apps/web/src packages tests package.json tsconfig.json",
     "test:dynamodb": "node scripts/test-dynamodb-local.mjs",

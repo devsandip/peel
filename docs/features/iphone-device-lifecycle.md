@@ -23,4 +23,10 @@ SPEC FR-02/05/08/10/13/14, AC-02/08/15/16 and M0 iPhone viability require actual
 
 ## Evidence
 
-Plan written before device-build changes. No device archive, signing, installation or physical lifecycle acceptance has run on this branch. The earlier device inventory contained an unavailable paired physical phone and same-machine simulators; no physical device operation was performed. A user question is pending for device connection and Personal Team setup.
+Pre-code plan 09a2e02 preceded device-build changes. The requirement-linked first slice adds a separate dogfood configuration and unsigned device builder, with no credentials, team or device identifiers in source.
+
+The actual iPhoneOS archive completed successfully using the ordinary Tauri CLI device path and pinned Rust dependencies. The builder verified the resulting app is arm64 with Mach-O platform iOS, separately identified as app.synkies.iphone.dogfood. This is an unsigned archive; signing, installation and physical note/lifecycle acceptance are not inferred. TypeScript and formatting checks pass. Hosted checks on the exact new source remain required.
+
+Sandip connected his phone and confirmed his Personal Team setup. The newly connected wired phone initially required normal pairing; that succeeded. Its current metadata identifies an iPhone Air/iOS 27.2.1 with Developer Mode disabled. No install was attempted. The required manual enable/restart/confirm/unlock step is pending; no OS security setting is changed by the agent. A unique valid Apple Development identity was matched through public certificate metadata, without exporting a private key. Team/device metadata and signing recipes stay ignored and private. No paid enrollment, other app uninstall or existing notes access occurred.
+
+Issue 242 remains open for actual signing/install, physical editing/composition, background/termination, VoiceOver/text scaling and measured device evidence. A first unsigned archive is preparation for those checks, not completion of the issue or connected dogfood.
