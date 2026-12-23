@@ -1,6 +1,6 @@
 # iPhone device installation and lifecycle verification
 
-[Issue 242](https://github.com/devsandip/peel/issues/242) follows the [iPhone foundation PR248](https://github.com/devsandip/peel/pull/248) in [milestone 3](https://github.com/devsandip/peel/milestone/3). Sandip selected connected iPhone/Mac dogfood on 23 December 2026 and has an iPhone without paid Developer Program membership. The [Cloud dogfood plan](iphone-cloud-dogfood.md) remains the canonical overall sequence. PR248 must finish its review and actual-source/main checks before integration; this branch is a short dependent stack, not merged acceptance.
+[Issue 242](https://github.com/devsandip/peel/issues/242) follows the [iPhone foundation PR248](https://github.com/devsandip/peel/pull/248) in [milestone 3](https://github.com/devsandip/peel/milestone/3). Sandip selected connected iPhone/Mac dogfood on 23 December 2026 and has an iPhone without paid Developer Program membership. The [Cloud dogfood plan](iphone-cloud-dogfood.md) remains the canonical overall sequence. PR248 merged at 61d255c after all four corrected-source checks passed. Its separate actual-main verification is pending a provider-capacity retry for the Mac jobs. This follow-up remains a focused device-build slice, not complete lifecycle acceptance.
 
 ## Requirements and PR boundaries
 
