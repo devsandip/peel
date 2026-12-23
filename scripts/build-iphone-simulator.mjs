@@ -8,6 +8,7 @@ import {
 } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
+import { preserveGeneratedIphoneRecipe } from "./prepare-iphone-project.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const app = join(root, "apps/iphone");
@@ -29,14 +30,10 @@ function run(command, args, cwd = root) {
 // for the installed older runtimes. No SDK/runtime metadata is altered here.
 run("xcrun", ["--sdk", "iphonesimulator", "--show-sdk-path"]);
 run("pnpm", ["--filter", "@peel/iphone", "build"]);
-if (!existsSync(join(apple, "project.yml"))) {
-  run("pnpm", [
-    "--filter",
-    "@peel/iphone",
-    "ios:init",
-    "--skip-targets-install",
-  ]);
-}
+// A preceding Dogfood device build may have generated a different identity.
+// Regenerate the default Simulator recipe before deriving its build phases.
+preserveGeneratedIphoneRecipe(apple);
+run("pnpm", ["--filter", "@peel/iphone", "ios:init", "--skip-targets-install"]);
 run("cargo", [
   "build",
   "--locked",

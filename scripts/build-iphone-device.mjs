@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
+import { preserveGeneratedIphoneRecipe } from "./prepare-iphone-project.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const native = join(root, "apps/iphone/src-tauri");
@@ -26,6 +27,7 @@ function run(command, args, cwd = root, capture = false) {
 run("xcrun", ["--sdk", "iphoneos", "--show-sdk-path"]);
 // Restore the ordinary generated Rust build phase before archiving for device.
 // It builds the device target, rather than reusing the Simulator's arm64 library.
+preserveGeneratedIphoneRecipe(join(native, "gen/apple"));
 run("pnpm", [
   "--filter",
   "@peel/iphone",

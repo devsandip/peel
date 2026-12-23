@@ -22,7 +22,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
-      - run: pnpm exec prettier --check apps/web/src apps/iphone packages infra tests scripts/build-iphone-simulator.mjs scripts/build-iphone-device.mjs
+      - run: pnpm exec prettier --check apps/web/src apps/iphone packages infra tests scripts/build-iphone-simulator.mjs scripts/build-iphone-device.mjs scripts/prepare-iphone-project.mjs
       - run: bash -n infra/relay/bootstrap.sh && python3 -m py_compile infra/relay/lease.py infra/relay/health.py
       - run: pnpm test
       - run: pnpm test:dynamodb
@@ -100,3 +100,7 @@ jobs:
       - run: cargo test --locked --manifest-path apps/iphone/src-tauri/Cargo.toml
       - run: pnpm --filter @peel/iphone ios:build
       - run: pnpm iphone:device:build
+      - name: Rebuild Simulator after device configuration
+        run: |
+          rm -rf apps/iphone/src-tauri/gen/apple/build/simulator
+          pnpm iphone:build

@@ -80,7 +80,7 @@ To run the native create/save/terminate/relaunch smoke test, first create and bo
 
 Physical installation/signing and background/keyboard/accessibility acceptance remain separate. A free Xcode Personal Team supports personal-device testing with seven-day reprovisioning; TestFlight/distribution requires appropriate Apple access. No paid enrollment, signing identity or provisioning profile is configured by these commands.
 
-For a separately identified actual-device archive, install the `aarch64-apple-ios` Rust target and run `pnpm iphone:device:build`. This restores the ordinary generated device build phase, builds with the real iPhoneOS SDK and verifies arm64/iPhoneOS output. It produces an unsigned `Synkies Dogfood` archive (`app.synkies.iphone.dogfood`), not an installable signed package. It does not register devices, choose an account, buy membership or install anything. Signing and installation use your explicitly selected Personal Team and connected trusted phone. Developer Mode must be enabled and confirmed on the phone; Simulator evidence does not satisfy that step.
+For a separately identified actual-device archive, install the `aarch64-apple-ios` Rust target and run `pnpm iphone:device:build`. This restores the ordinary generated device build phase, builds with the real iPhoneOS SDK and verifies arm64/iPhoneOS output. It produces an unsigned `Synkies Dogfood` archive (`app.synkies.iphone.dogfood`), not an installable signed package. It does not register devices, choose an account, buy membership or install the app on a phone. Signing and installation use your explicitly selected Personal Team and connected trusted phone. Developer Mode must be enabled and confirmed on the phone; Simulator evidence does not satisfy that step.
 
 ## Checks
 
