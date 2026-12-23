@@ -2615,3 +2615,22 @@
 
 **Decisions:**
 - Full local-version choice includes lifecycle; combined text cannot restore an inactive observed head. Precondition refusal must preserve scheduled work. The whole-product estimate lives in the existing GitHub Project overview and carries explicit limits.
+
+
+## 2026-12-23 — Prioritize iPhone capture and native Cloud integration
+
+**Did:**
+- Merged PR248 and installed the separate Local Dogfood app before the phone hold; recorded two user-reported synthetic save/recovery flows.
+- Built native scoped draft, atomic-download and library-snapshot foundations in PR251, PR253 and PR255. Final leaf: JavaScript1,164, iPhone host31 and Mac56 passed; the existing direct child fixture remains intentionally excluded.
+- Completed the one explicitly approved identical-source Lake inspection. Identity matched before/after; all17 enabled-region metadata pages were complete/empty. The11 disabled regions remain unknown. Sanitized evidence: https://github.com/devsandip/peel/issues/51#issuecomment-7995080394
+- Preserved independent Local libraries, existing private data and stopped workers. No phone operations followed the hold; no AWS writes, settings changes or deployment occurred.
+
+**State now:**
+- The installed phone app works locally. Cloud is off. Native cache PRs remain unmerged and unused by the normal app; source/main CI evidence remains separate from local tests.
+- Issues51/30/31 still block hosting. Phone-dependent input/accessibility/connected acceptance in242/247 stays on hold. The one Lake invocation is spent and must not be retried automatically.
+
+**Next:**
+- Complete the focused source/integration gates, then bind native authenticated transport and account/session context to the cache/editor under244/245. Preserve Pending until matching server confirmation; do not upload Local notes merely on sign-in.
+
+**Decisions:**
+- The identical-source approval changes only the prerequisite for one read-only inspection. It does not waive app merge/deployment gates, authorize spending or convert disabled-region uncertainty into absence.
