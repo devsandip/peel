@@ -14,6 +14,8 @@ Confirmed decisions: the app is Synkies; iPhone comes first and Android uses the
 
 ### Delivery stages
 
+Delivery priority, 23 December 2026: Sandip selected the [iPhone and Mac private Cloud dogfood](features/iphone-cloud-dogfood.md). Start the native iPhone foundation alongside the existing controlled Cloud hosting blockers, then complete an authenticated shared-library path. This changes sequencing across M2/M3; it does not retire requirements, complete M2.2 or enable Cloud before its gates pass.
+
 | Stage | Deliverable                                              | Exit condition                                                                                                                    |
 | ----- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | M0    | Feasibility and performance experiments                  | Resolve the technical gates below before committing to the shell, sync layout, or model                                           |

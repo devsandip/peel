@@ -1,0 +1,6 @@
+{
+  "identifier": "iphone-local",
+  "description": "Bundled iPhone note editor. No remote origins, shell or filesystem plugin access.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

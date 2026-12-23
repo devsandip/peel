@@ -1,0 +1,12 @@
+{
+  "name": "@peel/iphone",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 4330",
+    "build": "vite build",
+    "ios:init": "tauri ios init --ci",
+    "ios:build": "node ../../scripts/build-iphone-simulator.mjs"
+  }
+}

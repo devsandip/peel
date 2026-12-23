@@ -17,5 +17,5 @@
       "@peel/storage": ["./packages/storage/src/index.ts"]
     }
   },
-  "include": ["apps/web", "packages", "infra", "tests", "*.ts"]
+  "include": ["apps/web", "apps/iphone", "packages", "infra", "tests", "*.ts"]
 }

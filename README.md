@@ -2,7 +2,7 @@
 
 Formerly Peel. The app now uses **Synkies** and Antigravity's **Folded Horizon** identity. The repository and compatible storage/package identifiers keep their existing names. [Selected brand assets](ux/brand/folded-horizon/README.md).
 
-A Mac app centered on independent floating notes and a searchable Notes Library, with a local browser development client and an iPhone client planned. Two app-wide tiers are confirmed: independent free Local storage, and paid cloud-authoritative Synkies Cloud with server-confirmed saves, live updates and complete web access.
+A Mac app centered on independent floating notes and a searchable Notes Library, with a local browser development client and a native iPhone development target. Two app-wide tiers are confirmed: independent free Local storage, and paid cloud-authoritative Synkies Cloud with server-confirmed saves, live updates and complete web access.
 
 A local Mac development build and browser-local client exist. The 29 October 2026 v0.8 contract removes peer sync entirely: each Local library is independent. Cloud login/app integration, server-confirmed save states, hosted web access, live delivery, billing, iPhone and meaning search remain incomplete or disabled. Cloud clients may retain offline pending drafts and upload on reconnect, but may show Saved only after matching server confirmation. This is a contract revision, not evidence that those app features are enabled. The sidebar and Settings now describe independent Local storage and an unavailable Cloud tier; this copy alignment does not enable Cloud.
 
@@ -60,6 +60,25 @@ Settings also configures device-local global capture and four-edge arrangement s
 Launch at login is an explicit Settings choice backed by the Mac's reported status, including pending approval. It requires an installed signed app and stays unavailable in development executables and isolated test runs. Automated checks leave actual login items unchanged.
 
 For isolated tests, set `PEEL_DATA_DIR` to a separate directory before launching the native binary. This isolates the database and selection/journal metadata. Never use real notes as test fixtures or commit databases/exports. The relocation picker/runtime, actual global shortcut dispatch and remaining native acceptance/performance checks still need verification on an unlocked Mac. Cloud is not enabled in this build. Retained peer-protocol experiments are historical and outside v0.8 product scope.
+
+## iPhone development foundation
+
+`apps/iphone` is a separate single-window Tauri target using the shared editor/save session and the existing Rust SQLite repository. It does not load the Mac tray, desktop window or shortcut code. Local notes stay on that iPhone; Cloud remains unavailable. The [connected dogfood plan](docs/features/iphone-cloud-dogfood.md) records the current priority, verification and remaining device/Cloud gates.
+
+With the existing Rust toolchain on PATH, Xcode and an installed Simulator SDK:
+
+```bash
+export PATH="$HOME/.cargo/bin:$PATH"
+rustup target add aarch64-apple-ios-sim
+pnpm iphone:build
+pnpm test:iphone
+```
+
+The build command generates an ignored Apple project and an unsigned Simulator app. It builds the actual Rust library and links it through Xcode using the real installed SDK, without requiring an exactly matching Simulator runtime. The printed `.app` path is for Simulator installation, not a physical-phone package. The browser tests mock only IPC and are separate from native testing.
+
+To run the native create/save/terminate/relaunch smoke test, first create and boot a dedicated synthetic iPhone Simulator. Set `SYNKIES_IPHONE_SIMULATOR` to its UUID and run `node scripts/build-iphone-simulator.mjs --smoke-test`. Never point test tools at a personal device/library or erase an unrelated simulator. Generated projects, signing files, databases and test artifacts stay ignored.
+
+Physical installation/signing and background/keyboard/accessibility acceptance remain separate. A free Xcode Personal Team supports personal-device testing with seven-day reprovisioning; TestFlight/distribution requires appropriate Apple access. No paid enrollment, signing identity or provisioning profile is configured by these commands.
 
 ## Checks
 
