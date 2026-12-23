@@ -22,7 +22,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
-      - run: pnpm exec prettier --check apps/web/src apps/iphone packages infra tests scripts/build-iphone-simulator.mjs
+      - run: pnpm exec prettier --check apps/web/src apps/iphone packages infra tests scripts/build-iphone-simulator.mjs scripts/build-iphone-device.mjs scripts/prepare-iphone-project.mjs
       - run: bash -n infra/relay/bootstrap.sh && python3 -m py_compile infra/relay/lease.py infra/relay/health.py
       - run: pnpm test
       - run: pnpm test:dynamodb
@@ -92,9 +92,15 @@ jobs:
           cache: pnpm
       - run: rustup toolchain install 1.99.1 --profile minimal --component rustfmt --component clippy --target aarch64-apple-ios-sim
       - run: rustup default 1.99.1
+      - run: rustup target add aarch64-apple-ios
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @peel/iphone build
       - run: cargo fmt --manifest-path apps/iphone/src-tauri/Cargo.toml --check
       - run: cargo clippy --locked --manifest-path apps/iphone/src-tauri/Cargo.toml --all-targets -- -D warnings
       - run: cargo test --locked --manifest-path apps/iphone/src-tauri/Cargo.toml
       - run: pnpm --filter @peel/iphone ios:build
+      - run: pnpm iphone:device:build
+      - name: Rebuild Simulator after device configuration
+        run: |
+          rm -rf apps/iphone/src-tauri/gen/apple/build/simulator
+          pnpm iphone:build
