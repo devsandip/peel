@@ -33,4 +33,6 @@ coverage/
 .build/
 *.log
 /apps/native/src-tauri/gen/
+/apps/iphone/src-tauri/gen/
+/apps/iphone/test-results/
 /artifacts/

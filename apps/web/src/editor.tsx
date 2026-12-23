@@ -150,6 +150,7 @@ export function MarkdownEditor({
       state: EditorState.create({
         doc: value,
         extensions: [
+          EditorView.contentAttributes.of({ "aria-label": "Note body" }),
           history(),
           EditorView.theme({
             ".cm-scroller": {

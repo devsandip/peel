@@ -1,0 +1,24 @@
+[package]
+name = "synkies-iphone"
+version = "0.1.0"
+description = "Synkies native iPhone notes"
+edition = "2021"
+rust-version = "1.90"
+
+[lib]
+name = "synkies_iphone_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "=2.7.4", features = [] }
+
+[dependencies]
+tauri = { version = "=2.12.4", features = [] }
+rusqlite = { version = "=0.41.0", features = ["bundled", "backup"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v4"] }
+chrono = { version = "0.4", features = ["serde"] }
+
+[dev-dependencies]
+tempfile = "3"

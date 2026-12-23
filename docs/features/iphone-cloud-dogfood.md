@@ -43,4 +43,28 @@ Review the current audit/deployment evidence and prepare the smallest concrete r
 
 ## Evidence
 
-Plan written before runtime changes. Initial environment inspection found the installed Xcode and available iOS simulators; the only installed Rust target was aarch64-apple-darwin. The simulator tool completed its first-launch component setup. No iPhone application has been built or accepted yet. Source/main remains verified through PR240 at 6b6cf36.
+Pre-code plan f6baee2 preceded runtime changes. Initial environment inspection found Xcode and available iOS simulators; the only installed Rust target was aarch64-apple-darwin. The simulator tool completed its first-launch component setup. Main was verified through PR240 at 6b6cf36.
+
+### Native iPhone foundation, 23 December 2026
+
+The separate iPhone target now compiles and runs with native SQLite. The initial seven native cases passed; two additional startup-retry cases bring the final host suite to nine passing cases. They cover acknowledged commit/reopen, stale revision, deletion protection, genuine failed transactions, unavailable storage and retry without recreating a missing existing database. TypeScript and strict Clippy pass. Six phone browser cases cover source/reload/search, held and failed writes with retained text/retry, empty-draft removal, held archive freezing, native startup recovery and retrying a refused lifecycle action. Their IPC is explicitly mocked; they are not native evidence.
+
+An actual unsigned iPhone Simulator build passed against Xcode 27.3's installed Simulator SDK. One XCTest then passed in a dedicated synthetic iPhone 17 Pro/iOS 27.0 simulator: type through the real webview/editor, observe native SQLite acknowledgement, put away, terminate, relaunch and reopen exactly matching text. The simulator app container contains the native SQLite database. This is one observed native flow, not physical-device, background-kill, performance or supported-device acceptance. A simulator screenshot was inspected separately; the initial immediate-launch screenshot caught the launch animation and was replaced with a settled capture.
+
+The first TypeScript check caught incorrect use of the shared search-hook API; its actual options/result contract is now used. The first browser fixture omitted the Tauri runtime flag: one case timed out, the next was interrupted and two did not run. After correcting only the fixture, all four original new cases passed; the fifth held-archive/source case passes in the final sweep. Original tests, timeouts, workers and retries were not weakened.
+
+The sixth case caught an actual recovery interaction: after an archive refusal, the still-open action sheet intercepted the Retry button. Starting an action now dismisses the sheet, and Retry repeats the failed lifecycle mutation while preserving the saved body. The failing result is retained separately from the corrected six-case pass. The native relaunch test uses a unique synthetic body per run so an older identical note cannot satisfy its recovery assertion.
+
+The first Tauri archive invocation refused the missing exact iOS 27.3 simulator runtime, although the SDK is installed and Xcode supports the installed older runtime. The reproducible builder compiles the real Rust library, links it with the actual SDK through Xcode and preserves the generator's ordinary development recipe. It does not spoof SDK/runtime metadata, change global Xcode selection or alter signing. All generated Apple files remain ignored. Tauri initialization installed its device-support dependency through Homebrew; subsequent commands disable automatic update/cleanup. No tap-trust policy was changed.
+
+The shared editor gains an accessible Note body label. The Mac/default web entrypoint and native desktop code are unchanged, but that shared accessibility attribute intentionally changes their editor bundle. New CI coverage builds the phone frontend, runs its mocked-IPC browser cases and separately builds/tests the native simulator target. Hosted results must be verified on the actual final source before integration.
+
+### Cloud observation alongside implementation
+
+Sandip explicitly approved one fresh 90-second read-only inspection on 23 December. Its fixed candidate used primary/main 6b6cf36 and the existing independent private account/profile pins, with inspection identity checks that do not export credentials. Four synthetic boundary cases passed before the single invocation. [The sanitized issue 51 result](https://github.com/devsandip/peel/issues/51#issuecomment-7983106036) records identity verified before/after, management visibility, no private hooks on the complete bounded target page, no listed target-region trails including shadows, and 17 enabled/11 disabled regions. No Lake query, login, credential export, resource/settings/permission write or region activation occurred.
+
+Full coverage remains unproven and auditReady false. The strict deployment guard still requires absent safety facts. Enabled-region Lake configuration plus reviewed disabled-region uncertainty/cost treatment remain outstanding. Issues 51/30/31 remain open/blocked and Cloud stays off. The approved invocation is finished; no automatic retry or deployment is queued. Raw private pins, account/resource output and simulator databases stay outside git.
+
+### Remaining acceptance
+
+Issue 241 still requires final-source hosted checks and focused review/integration. Issue 242 owns composition, physical keyboard/touch, background/termination, VoiceOver/text scaling and actual phone installation. No paid membership or signing identity has been configured. Cloud authentication/native caches, live delivery and a real Mac-to-phone library remain issues 243 through 247; neither this simulator app nor M2.2 foundations establish connected dogfood completion.

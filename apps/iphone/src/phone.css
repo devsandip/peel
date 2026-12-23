@@ -1,0 +1,172 @@
+html,
+body,
+#root {
+  min-height: 100%;
+}
+body {
+  margin: 0;
+  background: #fffefa;
+}
+.iphone-app,
+.iphone-editor {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  padding: max(16px, env(safe-area-inset-top)) 16px
+    max(16px, env(safe-area-inset-bottom));
+  color: #23352d;
+}
+.iphone-app button,
+.iphone-editor button {
+  min-width: 44px;
+  min-height: 44px;
+  font: inherit;
+  touch-action: manipulation;
+}
+.iphone-library-header,
+.iphone-note-header,
+.iphone-editor-footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.iphone-library-header {
+  justify-content: space-between;
+}
+.iphone-library-header h1 {
+  margin: 0;
+}
+.iphone-brand {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+.iphone-storage,
+.iphone-cloud-status {
+  font-size: 13px;
+  color: #52645a;
+  line-height: 1.5;
+}
+.iphone-search {
+  display: grid;
+  gap: 6px;
+  margin: 20px 0 12px;
+  font-size: 14px;
+}
+.iphone-search input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  font-size: 16px;
+  padding: 10px;
+}
+.iphone-collections {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 20px;
+}
+.iphone-collections button[aria-current] {
+  background: #dce9d5;
+}
+.iphone-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.iphone-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  text-align: left;
+  background: #f5f3df;
+  border: 1px solid #dadcc9;
+  border-radius: 12px;
+  color: inherit;
+}
+.iphone-card strong,
+.iphone-card span {
+  overflow-wrap: anywhere;
+}
+.iphone-card span {
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-wrap;
+}
+.iphone-card small {
+  margin-top: auto;
+  font-size: 11px;
+}
+.iphone-empty {
+  margin: 40px 0;
+}
+.iphone-cloud-status {
+  margin-top: 28px;
+}
+.iphone-editor {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: #f5f3df;
+}
+.iphone-note-header > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.iphone-put-away {
+  border-radius: 50%;
+  border: none;
+  background: #78b977;
+  color: #173820;
+  font-size: 26px !important;
+  flex: 0 0 44px;
+}
+.iphone-editor > .markdown-editor {
+  flex: 1;
+  min-height: 0;
+}
+.iphone-editor .cm-editor {
+  height: 100%;
+  background: transparent;
+}
+.iphone-editor .cm-scroller {
+  overflow: auto;
+}
+.iphone-editor .cm-content {
+  font-size: 17px;
+  padding-bottom: 32px;
+}
+.iphone-editor-footer {
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding-top: 12px;
+}
+.iphone-editor-footer > [role="status"] {
+  flex: 1 0 100%;
+  font-size: 12px;
+}
+.iphone-sheet {
+  position: fixed;
+  z-index: 20;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: grid;
+  gap: 8px;
+  padding: 20px 16px max(20px, env(safe-area-inset-bottom));
+  background: #fffefa;
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -4px 30px #23352d30;
+}
+.iphone-notice {
+  font-size: 13px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .iphone-app *,
+  .iphone-editor * {
+    scroll-behavior: auto;
+  }
+}
