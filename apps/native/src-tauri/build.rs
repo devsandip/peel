@@ -24,8 +24,11 @@ fn build_auth_browser(path: &str) {
         } else {
             std::env::set_var("MACOSX_DEPLOYMENT_TARGET", "14.0");
         }
+        let keychain = std::path::Path::new(path).with_file_name("cloud_keychain.m");
+        println!("cargo:rerun-if-changed={}", keychain.display());
         cc::Build::new()
             .file(path)
+            .file(keychain)
             .flag("-fobjc-arc")
             .flag("-fblocks")
             .flag("-fmodules")
