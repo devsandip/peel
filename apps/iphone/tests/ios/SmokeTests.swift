@@ -9,7 +9,7 @@ final class SmokeTests: XCTestCase {
         XCTAssertTrue(create.waitForExistence(timeout: 10), app.debugDescription)
         create.tap()
 
-        let editor = app.textViews["Note body"].firstMatch
+        let editor = app.textViews["Note text"].firstMatch
         XCTAssertTrue(editor.waitForExistence(timeout: 10), app.debugDescription)
         editor.tap()
         let source = "Synthetic iPhone SQLite relaunch " + UUID().uuidString
