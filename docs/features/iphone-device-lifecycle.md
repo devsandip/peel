@@ -13,6 +13,7 @@ SPEC FR-02/05/08/10/13/14, AC-02/08/15/16 and M0 iPhone viability require actual
 3. Keep all generated Xcode files, unsigned archives, provisioning files, teams and device identifiers private/ignored. Do not choose another person's/team's signing identity, export keys or enroll a paid account.
 4. Personal-device installation waits for Sandip to connect/unlock/trust his own phone and prepare a free Personal Team in Xcode. Device discovery is metadata only; it is not permission to install on an unrelated paired device. Do not control the Mac's UI or retry the stopped native desktop probe.
 5. Record the actual device build separately from signing/install, foreground/background, forced termination, composition input, VoiceOver and physical performance. Local remains independent and Cloud remains unavailable until its integration gates pass.
+6. Treat generated Apple recipes as target-specific state. Verify device → Simulator → device builds in the same checkout. The Simulator builder must regenerate the default application recipe; the device builder must regenerate the separate Dogfood recipe. Neither may reuse the previous target’s bundle configuration or static library.
 
 ## Verification
 
