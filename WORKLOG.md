@@ -2634,3 +2634,22 @@
 
 **Decisions:**
 - The identical-source approval changes only the prerequisite for one read-only inspection. It does not waive app merge/deployment gates, authorize spending or convert disabled-region uncertainty into absence.
+
+
+## 2026-12-23 — Native Cloud HTTP verified while phone work stays held
+
+**Did:**
+- Merged PR 249 at f06853b after all four exact-source checks passed. Verified GitHub records the merge and marked its Project card Done. Issue 242 stays open for held physical criteria.
+- Implemented account/session-bound native Bearer HTTP in PR 259 for issue 258, with a pre-code plan in docs/features/native-cloud-http.md. Shared wire validation and bounded I/O preserve browser behavior.
+- Passed 1,177 unit cases (including 27 native HTTP cases), 135 browser cases, TypeScript, formatting and both frontend builds. Real SQLite-backed server routes use injected synthetic authentication/HTTP in these tests; no OS/provider/device claim follows.
+- Refreshed the journal index and resumed only the missing exact-source Simulator gate for PR 251. GitHub Mac runner capacity continues to delay integrations.
+
+**State now:**
+- Main is f06853b. The installed phone app and current default app remain Local. PRs 251/253/255 and 259 are unmerged foundations. Source and actual-main checks remain separate; queued or canceled jobs are not passes.
+- The approved Lake inspection completed once: identity verified before/after, 17 complete empty enabled-region pages, 11 disabled regions unknown, zero writes. Invocation authority is spent. Issues 51/30/31 still block hosting. No phone operation occurred after the hold.
+
+**Next:**
+- Check the exact-head hosted gates for PR 251 and the focused short stack in order, plus PR 259 and this docs PR. Merge only ready slices and update issue/Project evidence. Then compose native HTTP/cache/editor with a real session and configured OS HTTP binding under issues 244/245; authentication/hosting must be resolved before claiming connected usability.
+
+**Decisions:**
+- Native token subject parsing is only defensive routing validation. The server remains the token verifier and entitlement authority. No account metadata, local cache write or sent request establishes a Cloud save.

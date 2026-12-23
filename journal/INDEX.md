@@ -1,6 +1,6 @@
 # Synkies project journal
 
-Last refreshed: 2026-12-23 19:21 IST.
+Last refreshed: 2026-12-23 19:32 IST.
 
 Latest entry: [iPhone capture works; Cloud remains a separate gate](entries/2026-12-23-1921-iphone-capture-cloud-cache.md).
 
@@ -10,7 +10,7 @@ Synkies is a fast sticky-note app with independent Mac notes, a searchable libra
 
 I have an installed native iPhone Local Dogfood app, plus the existing Mac/browser development clients. I confirmed two synthetic saved-note recovery flows on the phone before disconnecting it. Every phone-dependent action is now on hold. The [latest entry](entries/2026-12-23-1921-iphone-capture-cloud-cache.md) records the limits and the current [iPhone/Mac milestone](https://github.com/devsandip/peel/milestone/3).
 
-I built three focused native Cloud-cache slices in PR251/253/255. They are unmerged, unused by the ordinary UI and separate from authenticated Cloud app acceptance. The final host/shared suites pass, while required hosted evidence remains explicit. No old worker, automation or stopped native probe is revived.
+I built three focused native Cloud-cache slices in PR251/253/255 and account/session-bound native HTTP in [PR 259](https://github.com/devsandip/peel/pull/259). They are unmerged, unused by the ordinary UI and separate from authenticated Cloud app acceptance. The HTTP branch passes 1,177 unit and 135 browser cases with injected synthetic authentication/HTTP, plus both frontend builds. This does not prove native OS HTTP or connected notes. PR 249 is merged for reliable build recipes; issue 242 remains open. Hosted Mac capacity delays the remaining checks. No old worker, automation or stopped native probe is revived.
 
 Cloud is still off, and Local libraries remain independent. One approved read-only inspection found complete empty Lake metadata pages in all17 enabled regions, with identity verified before/after. Eleven disabled regions remain unknown. Issues51/30/31 still block hosting; authentication, native UI/transport integration, live recovery and actual two-client evidence remain. Product and public-release scope stay in [PRD](../docs/PRD.md) and [SPEC](../docs/SPEC.md).
 
