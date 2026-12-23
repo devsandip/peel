@@ -1,20 +1,24 @@
 # Synkies project journal
 
-Last refreshed: 2026-12-23 19:32 IST.
+Last refreshed: 2026-12-23 22:25 IST.
 
-Latest entry: [iPhone capture works; Cloud remains a separate gate](entries/2026-12-23-1921-iphone-capture-cloud-cache.md).
+Latest entry: [Native login and wiring; CI blocked](entries/2026-12-23-2225-native-login-wiring-ci-blocked.md).
 
 Synkies is a fast sticky-note app with independent Mac notes, a searchable library, free independent Local storage and optional paid cloud-authoritative storage. It was called Peel until 28 October 2026.
 
 ## Where we are now
 
-I have an installed native iPhone Local Dogfood app, plus the existing Mac/browser development clients. I confirmed two synthetic saved-note recovery flows on the phone before disconnecting it. Every phone-dependent action is now on hold. The [latest entry](entries/2026-12-23-1921-iphone-capture-cloud-cache.md) records the limits and the current [iPhone/Mac milestone](https://github.com/devsandip/peel/milestone/3).
+I have an installed native iPhone Local Dogfood app and the existing Mac/browser development clients. I confirmed two synthetic note-recovery flows before disconnecting the phone. Every phone-dependent action remains held. The [current milestone](https://github.com/devsandip/peel/milestone/3) is private connected iPhone/Mac dogfood, not public release.
 
-I built three focused native Cloud-cache slices in PR251/253/255 and account/session-bound native HTTP in [PR 259](https://github.com/devsandip/peel/pull/259). They are unmerged, unused by the ordinary UI and separate from authenticated Cloud app acceptance. The HTTP branch passes 1,177 unit and 135 browser cases with injected synthetic authentication/HTTP, plus both frontend builds. This does not prove native OS HTTP or connected notes. PR 249 is merged for reliable build recipes; issue 242 remains open. Hosted Mac capacity delays the remaining checks. No old worker, automation or stopped native probe is revived.
+I prepared native cache/HTTP, verified login, Apple browser presentation, workspace/account UI, callback templates and scoped Keychain storage in focused unmerged PRs. The [latest entry](entries/2026-12-23-2225-native-login-wiring-ci-blocked.md) records their evidence and limits. Local workspace checks pass 1,213 unit, 138 browser and six phone-browser cases; the separate Keychain branch passes host checks, an unsigned Simulator archive and a synthetic real Mac Keychain fixture. Default app entrypoints remain Local, without configured Cloud runtime. Refresh/restore, OS HTTP binding, whole-library tier transition, hosting, live/reconnect and connected acceptance remain.
 
-Cloud is still off, and Local libraries remain independent. One approved read-only inspection found complete empty Lake metadata pages in all17 enabled regions, with identity verified before/after. Eleven disabled regions remain unknown. Issues51/30/31 still block hosting; authentication, native UI/transport integration, live recovery and actual two-client evidence remain. Product and public-release scope stay in [PRD](../docs/PRD.md) and [SPEC](../docs/SPEC.md).
+Main remains f06853b. No new PR merged in this continuation. Hosted ARM64 capacity delayed complete gates; the Intel CI proposal then failed twice in pnpm bootstrap before tests. Issue266 is blocked pending a decision on a prepared third approach. Full exact-head checks and focused review remain required. Canceled, queued and previous-head jobs are not passes.
+
+Cloud is off and Local libraries remain independent. The approved one-shot inspection is spent: all17 enabled-region Lake pages were complete/empty, with identity checked before/after, but eleven disabled regions remain unknown. Issues51/30/31 still block hosting. No old worker or probe was revived, and no phone action, AWS write, deployment or spending occurred. Product scope remains in [PRD](../docs/PRD.md) and [SPEC](../docs/SPEC.md).
 
 ## Recent entries
+
+- [2026-12-23 22:25 IST: Native login and wiring; CI blocked](entries/2026-12-23-2225-native-login-wiring-ci-blocked.md)
 
 - [2026-12-23 19:21 IST: iPhone capture and native Cloud cache](entries/2026-12-23-1921-iphone-capture-cloud-cache.md)
 

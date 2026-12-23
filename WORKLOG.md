@@ -2653,3 +2653,24 @@
 
 **Decisions:**
 - Native token subject parsing is only defensive routing validation. The server remains the token verifier and entitlement authority. No account metadata, local cache write or sent request establishes a Cloud save.
+
+
+## 2026-12-23 — Native login, workspace and Keychain prepared; CI bootstrap blocked
+
+**Did:**
+- Built verified volatile native sign-in in PR 264 (548ccc0), Apple system-browser presentation in PR 265 (a31a9ba), and account/workspace UI composition in PR 269 (46fd4cc). The workspace branch passes 1,213 unit, 138 browser and six phone-browser cases plus both frontend builds. Its native HTTP/browser remain injected fixtures, not managed acceptance.
+- Prepared native callback registration in PR 268 (e31f332), preserving the frozen historical resource catalog and captured templates. Local 1,151 unit cases, five-template validation and the pinned Node24 deterministic artifact smoke pass with zero network calls in the isolated modes. No AWS operation occurred.
+- Built the scoped Apple Keychain primitive in PR 271 (6a6c8bf): exact records, conditional revision updates/deletes and pending/signed-out fences. Passed 1,160 unit, 16 iPhone host and 41 Mac host cases, strict lint/format, unsigned Simulator build and one separately opted-in synthetic Mac Keychain fixture with exact cleanup.
+- Prepared CI PR 267 for supported Intel hosts while retaining all tests and ARM64 artifacts. Intel runners acquired, but two pnpm bootstrap approaches failed before tests. Stopped further trials under the Developer-folder two-attempt rule, documented issue 266, and requested a decision on a concrete temporary-directory JavaScript-pnpm bootstrap proposal.
+
+**State now:**
+- Main remains f06853b. No additional PR merged: full exact-head hosted gates are unmet. PR 265 has three passing checks and one unacquired/canceled Simulator check; PR 269 has three passing checks and its Simulator check was still queued at this checkpoint. Canceled, queued and old-head checks are not passes.
+- Default apps and the installed phone remain independent Local libraries. Optional native account/workspace components are not configured by default. OS HTTP binding, Keychain restore/refresh composition, library-tier transition, hosting, live/reconnect and connected acceptance remain open under 243–247.
+- Phone-dependent work remains held. The earlier one-shot Lake inspection is spent; 11 disabled regions remain unknown. Issues 51/30/31 still block Cloud. No credentials, notes, settings writes, deployment or spending were introduced.
+
+**Next:**
+- Obtain Sandip's decision on scratch/iphone-dogfood/mac-ci-js-bootstrap-proposal.patch before a third CI bootstrap approach. Then require fresh all-four exact-head gates on PR 267 and the dependent app PRs, focused review and dependency-order merges with GitHub/Project verification. Keep issue 266 open through rollout. Continue restore/refresh and runtime wiring in separately planned slices; preserve cached offline ownership across credential expiry and use Keychain revision fences for cancellation/sign-out.
+
+**Decisions:**
+- The first dogfood template reuses the existing secretless Cognito code client for exact native callbacks, avoiding a new resource that would require a versioned inventory migration. Existing historical fixtures and authority pins remain immutable.
+- Keychain storage is one platform boundary. Its passing synthetic Mac test does not establish real iPhone storage, refresh rotation or connected login. Signing in alone performs no Local note migration or Cloud activation.
