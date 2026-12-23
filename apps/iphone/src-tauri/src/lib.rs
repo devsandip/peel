@@ -159,6 +159,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             cloud_cache::read_cloud_draft,
             cloud_cache::commit_cloud_draft,
+            cloud_cache::read_cloud_pull,
+            cloud_cache::commit_cloud_pull,
             retry_open_notes,
             list_notes,
             get_note,

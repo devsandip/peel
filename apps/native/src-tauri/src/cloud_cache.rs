@@ -2,6 +2,7 @@ use rusqlite::{params, Connection, OpenFlags, OptionalExtension, TransactionBeha
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
+    collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
     sync::Mutex,
 };
@@ -85,7 +86,79 @@ fn state_json(scope: &Scope, note_id: &str, state: &Value) -> Result<String> {
     Ok(encoded)
 }
 
+const PAGE_ITEMS: usize = 32;
+fn progress_json(progress: &Value) -> Result<String> {
+    let fields = [
+        "version",
+        "generation",
+        "kind",
+        "roundId",
+        "scopeHash",
+        "fromSequence",
+        "throughSequence",
+        "upperSequence",
+        "next",
+        "checkpoint",
+        "lastPage",
+    ];
+    let object = progress.as_object().ok_or(REQUEST_ERROR)?;
+    if object.len() != fields.len()
+        || fields.iter().any(|key| !object.contains_key(*key))
+        || progress["version"] != 1
+        || !matches!(progress["generation"].as_u64(), Some(1..=MAX_SAFE))
+        || !matches!(progress["kind"].as_str(), Some("bootstrap" | "changes"))
+    {
+        return Err(REQUEST_ERROR.into());
+    }
+    for (key, length) in [("scopeHash", 64), ("roundId", 32)] {
+        let value = progress[key].as_str().ok_or(REQUEST_ERROR)?;
+        if value.len() != length
+            || !value
+                .bytes()
+                .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+        {
+            return Err(REQUEST_ERROR.into());
+        }
+    }
+    let encoded = serde_json::to_string(progress).map_err(unavailable)?;
+    if encoded.len() > 128 * 1024 {
+        return Err(REQUEST_ERROR.into());
+    }
+    Ok(encoded)
+}
+fn valid_transition(expected: Option<u64>, next: &Value) -> Result<()> {
+    if expected.is_some_and(|n| n >= MAX_SAFE)
+        || next["generation"].as_u64() != Some(expected.unwrap_or(0) + 1)
+    {
+        return Err(REQUEST_ERROR.into());
+    }
+    Ok(())
+}
+fn validate_ids(ids: &[String]) -> Result<()> {
+    if ids.len() > PAGE_ITEMS
+        || ids.iter().collect::<BTreeSet<_>>().len() != ids.len()
+        || ids.iter().any(|id| !valid_id(id, 128, false))
+    {
+        return Err(REQUEST_ERROR.into());
+    }
+    Ok(())
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PullWrite {
+    note_id: String,
+    expected_generation: Option<u64>,
+    next: Value,
+}
+#[derive(Serialize)]
+pub struct PullSnapshot {
+    progress: Option<Value>,
+    states: BTreeMap<String, Option<Value>>,
+}
+
 struct Cache {
+    #[cfg(test)]
+    after_progress: Option<Box<dyn FnOnce() + Send>>,
     connection: Connection,
     path: PathBuf,
     #[cfg(unix)]
@@ -122,17 +195,44 @@ impl Cache {
             .collect::<rusqlite::Result<_>>()
             .map_err(unavailable)?;
         if !(version == 0 && tables.is_empty()
-            || version == 1 && tables == ["cloud_drafts", "cloud_meta"])
+            || version == 1 && tables == ["cloud_drafts", "cloud_meta"]
+            || version == 2 && tables == ["cloud_drafts", "cloud_meta", "cloud_pulls"])
         {
             return Err(STORAGE_ERROR.into());
         }
         if !tables.is_empty() {
+            Self::check_columns(
+                &connection,
+                "cloud_meta",
+                &[("id", "INTEGER", 0, 1), ("version", "INTEGER", 1, 0)],
+            )?;
+            Self::check_columns(
+                &connection,
+                "cloud_drafts",
+                &[
+                    ("scope", "TEXT", 1, 1),
+                    ("note_id", "TEXT", 1, 2),
+                    ("generation", "INTEGER", 1, 0),
+                    ("state", "TEXT", 1, 0),
+                ],
+            )?;
+            if version == 2 {
+                Self::check_columns(
+                    &connection,
+                    "cloud_pulls",
+                    &[
+                        ("scope", "TEXT", 0, 1),
+                        ("generation", "INTEGER", 1, 0),
+                        ("progress", "TEXT", 1, 0),
+                    ],
+                )?;
+            }
             let schema: i64 = connection
                 .query_row("SELECT version FROM cloud_meta WHERE id=1", [], |r| {
                     r.get(0)
                 })
                 .map_err(unavailable)?;
-            if schema != 1 {
+            if schema != i64::from(version) {
                 return Err(STORAGE_ERROR.into());
             }
         }
@@ -149,7 +249,9 @@ impl Cache {
             return Err(STORAGE_ERROR.into());
         }
         if tables.is_empty() {
-            connection.execute_batch("BEGIN IMMEDIATE; CREATE TABLE cloud_meta(id INTEGER PRIMARY KEY CHECK(id=1), version INTEGER NOT NULL); INSERT INTO cloud_meta VALUES(1,1); CREATE TABLE cloud_drafts(scope TEXT NOT NULL, note_id TEXT NOT NULL, generation INTEGER NOT NULL, state TEXT NOT NULL, PRIMARY KEY(scope,note_id)); PRAGMA user_version=1; COMMIT;").map_err(unavailable)?;
+            connection.execute_batch("BEGIN IMMEDIATE; CREATE TABLE cloud_meta(id INTEGER PRIMARY KEY CHECK(id=1), version INTEGER NOT NULL); INSERT INTO cloud_meta VALUES(1,2); CREATE TABLE cloud_drafts(scope TEXT NOT NULL, note_id TEXT NOT NULL, generation INTEGER NOT NULL, state TEXT NOT NULL, PRIMARY KEY(scope,note_id)); CREATE TABLE cloud_pulls(scope TEXT PRIMARY KEY, generation INTEGER NOT NULL, progress TEXT NOT NULL); PRAGMA user_version=2; COMMIT;").map_err(unavailable)?;
+        } else if version == 1 {
+            connection.execute_batch("BEGIN IMMEDIATE; CREATE TABLE cloud_pulls(scope TEXT PRIMARY KEY, generation INTEGER NOT NULL, progress TEXT NOT NULL); UPDATE cloud_meta SET version=2 WHERE id=1; PRAGMA user_version=2; COMMIT;").map_err(unavailable)?;
         }
         #[cfg(unix)]
         let identity = {
@@ -158,11 +260,47 @@ impl Cache {
             (m.dev(), m.ino())
         };
         Ok(Self {
+            #[cfg(test)]
+            after_progress: None,
             connection,
             path: path.into(),
             #[cfg(unix)]
             identity,
         })
+    }
+    fn check_columns(
+        connection: &Connection,
+        table: &str,
+        expected: &[(&str, &str, i64, i64)],
+    ) -> Result<()> {
+        let columns = connection
+            .prepare(r#"SELECT name,type,"notnull",pk FROM pragma_table_info(?1) ORDER BY cid"#)
+            .map_err(unavailable)?
+            .query_map([table], |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, i64>(2)?,
+                    r.get::<_, i64>(3)?,
+                ))
+            })
+            .map_err(unavailable)?
+            .collect::<rusqlite::Result<Vec<_>>>()
+            .map_err(unavailable)?;
+        if columns.len() != expected.len()
+            || columns
+                .iter()
+                .zip(expected.iter())
+                .any(|(actual, expected)| {
+                    actual.0 != expected.0
+                        || actual.1 != expected.1
+                        || actual.2 != expected.2
+                        || actual.3 != expected.3
+                })
+        {
+            return Err(STORAGE_ERROR.into());
+        }
+        Ok(())
     }
     fn check_file(&self) -> Result<()> {
         let metadata = std::fs::metadata(&self.path).map_err(unavailable)?;
@@ -205,6 +343,108 @@ impl Cache {
         })
         .transpose()
     }
+    fn read_progress(connection: &Connection, key: &str) -> Result<Option<Value>> {
+        let row: Option<(i64, String)> = connection
+            .query_row(
+                "SELECT generation,progress FROM cloud_pulls WHERE scope=?1",
+                [key],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()
+            .map_err(unavailable)?;
+        row.map(|(generation, raw)| {
+            if raw.len() > 128 * 1024 {
+                return Err(STORAGE_ERROR.into());
+            }
+            let progress: Value = serde_json::from_str(&raw).map_err(unavailable)?;
+            progress_json(&progress).map_err(|_| STORAGE_ERROR.to_string())?;
+            if progress["generation"].as_u64() != u64::try_from(generation).ok() {
+                return Err(STORAGE_ERROR.into());
+            }
+            Ok(progress)
+        })
+        .transpose()
+    }
+    fn write_record(
+        connection: &Connection,
+        key: &str,
+        note_id: &str,
+        state: &Value,
+        encoded: &str,
+    ) -> Result<()> {
+        connection.execute("INSERT INTO cloud_drafts(scope,note_id,generation,state) VALUES(?1,?2,?3,?4) ON CONFLICT(scope,note_id) DO UPDATE SET generation=excluded.generation,state=excluded.state", params![key,note_id,state["generation"].as_i64(),encoded]).map_err(unavailable)?;
+        Ok(())
+    }
+    fn read_pull(&mut self, scope: &Scope, ids: &[String]) -> Result<PullSnapshot> {
+        let key = scope.key()?;
+        validate_ids(ids)?;
+        self.check_file()?;
+        let transaction = self
+            .connection
+            .transaction_with_behavior(TransactionBehavior::Deferred)
+            .map_err(unavailable)?;
+        let progress = Self::read_progress(&transaction, &key)?;
+        #[cfg(test)]
+        if let Some(after_progress) = self.after_progress.take() {
+            after_progress();
+        }
+        let mut states = BTreeMap::new();
+        for id in ids {
+            states.insert(
+                id.clone(),
+                Self::read_record(&transaction, &key, scope, id)?,
+            );
+        }
+        transaction.commit().map_err(unavailable)?;
+        self.check_file()?;
+        Ok(PullSnapshot { progress, states })
+    }
+    fn commit_pull(
+        &mut self,
+        scope: &Scope,
+        expected: Option<u64>,
+        next: Value,
+        writes: Vec<PullWrite>,
+    ) -> Result<bool> {
+        let key = scope.key()?;
+        let encoded_progress = progress_json(&next)?;
+        valid_transition(expected, &next)?;
+        validate_ids(&writes.iter().map(|w| w.note_id.clone()).collect::<Vec<_>>())?;
+        let mut encoded_states = Vec::with_capacity(writes.len());
+        for write in &writes {
+            valid_transition(write.expected_generation, &write.next)?;
+            encoded_states.push(state_json(scope, &write.note_id, &write.next)?);
+        }
+        self.check_file()?;
+        let transaction = self
+            .connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(unavailable)?;
+        let previous = Self::read_progress(&transaction, &key)?;
+        if previous.as_ref().and_then(|p| p["generation"].as_u64()) != expected {
+            return Ok(false);
+        }
+        if previous
+            .as_ref()
+            .is_some_and(|p| p["scopeHash"] != next["scopeHash"])
+        {
+            return Err(REQUEST_ERROR.into());
+        }
+        for write in &writes {
+            let previous = Self::read_record(&transaction, &key, scope, &write.note_id)?;
+            if previous.as_ref().and_then(|s| s["generation"].as_u64()) != write.expected_generation
+            {
+                return Ok(false);
+            }
+        }
+        for (write, encoded) in writes.iter().zip(encoded_states.iter()) {
+            Self::write_record(&transaction, &key, &write.note_id, &write.next, encoded)?;
+        }
+        transaction.execute("INSERT INTO cloud_pulls(scope,generation,progress) VALUES(?1,?2,?3) ON CONFLICT(scope) DO UPDATE SET generation=excluded.generation,progress=excluded.progress", params![key,next["generation"].as_i64(),encoded_progress]).map_err(unavailable)?;
+        transaction.commit().map_err(unavailable)?;
+        self.check_file()?;
+        Ok(true)
+    }
     fn read(&self, scope: &Scope, note_id: &str) -> Result<Option<Value>> {
         let key = scope.key()?;
         if !valid_id(note_id, 128, false) {
@@ -238,7 +478,7 @@ impl Cache {
         if previous.as_ref().and_then(|s| s["generation"].as_u64()) != expected {
             return Ok(false);
         }
-        transaction.execute("INSERT INTO cloud_drafts(scope,note_id,generation,state) VALUES(?1,?2,?3,?4) ON CONFLICT(scope,note_id) DO UPDATE SET generation=excluded.generation,state=excluded.state", params![key,note_id,state["generation"].as_i64(),encoded]).map_err(unavailable)?;
+        Self::write_record(&transaction, &key, note_id, &state, &encoded)?;
         transaction.commit().map_err(unavailable)?;
         self.check_file()?;
         Ok(true)
@@ -292,6 +532,25 @@ pub fn commit_cloud_draft(
     next: Value,
 ) -> Result<bool> {
     store.with(|cache| cache.commit(&scope, &note_id, expected_generation, next))
+}
+
+#[tauri::command]
+pub fn read_cloud_pull(
+    store: tauri::State<Store>,
+    scope: Scope,
+    note_ids: Vec<String>,
+) -> Result<PullSnapshot> {
+    store.with(|cache| cache.read_pull(&scope, &note_ids))
+}
+#[tauri::command]
+pub fn commit_cloud_pull(
+    store: tauri::State<Store>,
+    scope: Scope,
+    expected_generation: Option<u64>,
+    next: Value,
+    writes: Vec<PullWrite>,
+) -> Result<bool> {
+    store.with(|cache| cache.commit_pull(&scope, expected_generation, next, writes))
 }
 
 #[cfg(test)]
@@ -495,5 +754,249 @@ mod tests {
         wrong["collectionId"] = "other".into();
         assert!(cache.commit(&scope(), "draft-1", None, wrong).is_err());
         assert_eq!(cache.read(&scope(), "draft-1").unwrap(), None);
+    }
+    fn progress(generation: u64) -> Value {
+        serde_json::json!({"version":1,"generation":generation,"kind":"bootstrap","roundId":"1".repeat(32),"scopeHash":"2".repeat(64),"fromSequence":0,"throughSequence":0,"upperSequence":0,"next":null,"checkpoint":"synthetic-checkpoint","lastPage":null})
+    }
+    fn write(id: &str, expected: Option<u64>, generation: u64) -> PullWrite {
+        let mut next = fixture(generation);
+        next["noteId"] = id.into();
+        next["current"]["snapshot"]["noteId"] = id.into();
+        next["pending"]["snapshot"]["noteId"] = id.into();
+        PullWrite {
+            note_id: id.into(),
+            expected_generation: expected,
+            next,
+        }
+    }
+    fn legacy(path: &Path) {
+        let db = Connection::open(path).unwrap();
+        db.execute_batch("CREATE TABLE cloud_meta(id INTEGER PRIMARY KEY CHECK(id=1), version INTEGER NOT NULL); INSERT INTO cloud_meta VALUES(1,1); CREATE TABLE cloud_drafts(scope TEXT NOT NULL,note_id TEXT NOT NULL,generation INTEGER NOT NULL,state TEXT NOT NULL,PRIMARY KEY(scope,note_id)); PRAGMA user_version=1;").unwrap();
+        db.execute(
+            "INSERT INTO cloud_drafts VALUES(?1,'draft-1',1,?2)",
+            params![scope().key().unwrap(), fixture(1).to_string()],
+        )
+        .unwrap();
+    }
+    #[test]
+    fn owned_v1_migration_retains_drafts_and_refuses_future_schemas() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("cloud.sqlite3");
+        legacy(&path);
+        let mut cache = Cache::open(&path, false).unwrap();
+        assert_eq!(
+            cache
+                .connection
+                .query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
+                .unwrap(),
+            2
+        );
+        assert_eq!(cache.read(&scope(), "draft-1").unwrap(), Some(fixture(1)));
+        assert!(cache.read_pull(&scope(), &[]).unwrap().progress.is_none());
+        cache
+            .connection
+            .execute_batch("PRAGMA user_version=3;")
+            .unwrap();
+        drop(cache);
+        assert!(Cache::open(&path, false).is_err());
+        let db = Connection::open(&path).unwrap();
+        assert_eq!(
+            db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
+                .unwrap(),
+            3
+        );
+    }
+    #[test]
+    fn failed_owned_migration_rolls_back_schema_and_preserves_records() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("cloud.sqlite3");
+        legacy(&path);
+        let db = Connection::open(&path).unwrap();
+        db.execute_batch("CREATE TRIGGER refuse_upgrade BEFORE UPDATE ON cloud_meta BEGIN SELECT RAISE(ABORT,'synthetic migration refusal'); END;").unwrap();
+        drop(db);
+        assert!(Cache::open(&path, false).is_err());
+        let db = Connection::open(&path).unwrap();
+        assert_eq!(
+            db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
+                .unwrap(),
+            1
+        );
+        assert_eq!(
+            db.query_row("SELECT version FROM cloud_meta", [], |r| r.get::<_, i64>(0))
+                .unwrap(),
+            1
+        );
+        assert_eq!(
+            db.query_row(
+                "SELECT count(*) FROM sqlite_master WHERE name='cloud_pulls'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )
+            .unwrap(),
+            0
+        );
+        let raw: String = db
+            .query_row("SELECT state FROM cloud_drafts", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(serde_json::from_str::<Value>(&raw).unwrap(), fixture(1));
+    }
+    #[test]
+    fn page_and_checkpoint_survive_reopen_as_one_snapshot() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("cloud.sqlite3");
+        let mut cache = Cache::open(&path, true).unwrap();
+        assert!(cache
+            .commit_pull(
+                &scope(),
+                None,
+                progress(1),
+                vec![write("draft-1", None, 1), write("draft-2", None, 1)]
+            )
+            .unwrap());
+        drop(cache);
+        let mut cache = Cache::open(&path, false).unwrap();
+        let snapshot = cache
+            .read_pull(&scope(), &["draft-1".into(), "draft-2".into()])
+            .unwrap();
+        assert_eq!(snapshot.progress, Some(progress(1)));
+        assert_eq!(snapshot.states["draft-1"], Some(fixture(1)));
+        assert_eq!(
+            snapshot.states["draft-2"],
+            Some(write("draft-2", None, 1).next)
+        );
+        let other = Scope {
+            owner_subject: "synthetic:other".into(),
+            ..scope()
+        };
+        let other = cache.read_pull(&other, &["draft-1".into()]).unwrap();
+        assert!(other.progress.is_none());
+        assert!(other.states["draft-1"].is_none());
+    }
+    #[test]
+    fn stale_note_or_progress_refuses_every_write_and_checkpoint_change() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut cache = Cache::open(&folder.path().join("cloud.sqlite3"), true).unwrap();
+        cache
+            .commit_pull(&scope(), None, progress(1), vec![])
+            .unwrap();
+        cache.commit(&scope(), "draft-1", None, fixture(1)).unwrap();
+        assert!(!cache
+            .commit_pull(
+                &scope(),
+                Some(1),
+                progress(2),
+                vec![write("draft-2", None, 1), write("draft-1", None, 1)]
+            )
+            .unwrap());
+        assert!(!cache
+            .commit_pull(&scope(), None, progress(1), vec![write("draft-2", None, 1)])
+            .unwrap());
+        let snapshot = cache
+            .read_pull(&scope(), &["draft-1".into(), "draft-2".into()])
+            .unwrap();
+        assert_eq!(snapshot.progress, Some(progress(1)));
+        assert_eq!(snapshot.states["draft-1"], Some(fixture(1)));
+        assert!(snapshot.states["draft-2"].is_none());
+    }
+    #[test]
+    fn real_sql_failure_during_notes_or_checkpoint_rolls_back_the_whole_page() {
+        for trigger in ["CREATE TRIGGER refuse_write BEFORE INSERT ON cloud_drafts WHEN NEW.note_id='draft-2' BEGIN SELECT RAISE(ABORT,'synthetic second note refusal'); END;", "CREATE TRIGGER refuse_progress BEFORE INSERT ON cloud_pulls BEGIN SELECT RAISE(ABORT,'synthetic checkpoint refusal'); END;"] {
+            let folder = tempfile::tempdir().unwrap(); let mut cache = Cache::open(&folder.path().join("cloud.sqlite3"),true).unwrap();
+            cache.connection.execute_batch(trigger).unwrap();
+            assert_eq!(cache.commit_pull(&scope(),None,progress(1),vec![write("draft-1",None,1),write("draft-2",None,1)]).unwrap_err(),STORAGE_ERROR);
+            let snapshot = cache.read_pull(&scope(),&["draft-1".into(),"draft-2".into()]).unwrap();
+            assert!(snapshot.progress.is_none()); assert!(snapshot.states.values().all(Option::is_none));
+        }
+    }
+    #[test]
+    fn duplicate_oversized_and_malformed_pages_are_refused_before_records_change() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut cache = Cache::open(&folder.path().join("cloud.sqlite3"), true).unwrap();
+        assert!(cache
+            .read_pull(&scope(), &["draft-1".into(), "draft-1".into()])
+            .is_err());
+        assert!(cache
+            .commit_pull(
+                &scope(),
+                None,
+                progress(1),
+                vec![write("draft-1", None, 1), write("draft-1", None, 1)]
+            )
+            .is_err());
+        assert!(cache
+            .commit_pull(
+                &scope(),
+                None,
+                progress(1),
+                (0..33)
+                    .map(|n| write(&format!("note-{n}"), None, 1))
+                    .collect()
+            )
+            .is_err());
+        let mut invalid = progress(1);
+        invalid["scopeHash"] = "bad".into();
+        assert!(cache.commit_pull(&scope(), None, invalid, vec![]).is_err());
+        let snapshot = cache.read_pull(&scope(), &["draft-1".into()]).unwrap();
+        assert!(snapshot.progress.is_none());
+        assert!(snapshot.states["draft-1"].is_none());
+    }
+    #[test]
+    fn read_pull_keeps_one_snapshot_when_another_connection_commits_between_queries() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("cloud.sqlite3");
+        let mut reader = Cache::open(&path, true).unwrap();
+        reader
+            .commit_pull(&scope(), None, progress(1), vec![write("draft-1", None, 1)])
+            .unwrap();
+        let mut writer = Cache::open(&path, false).unwrap();
+        reader.after_progress = Some(Box::new(move || {
+            assert!(writer
+                .commit_pull(
+                    &scope(),
+                    Some(1),
+                    progress(2),
+                    vec![write("draft-1", Some(1), 2)]
+                )
+                .unwrap());
+        }));
+        let first = reader.read_pull(&scope(), &["draft-1".into()]).unwrap();
+        assert_eq!(first.progress, Some(progress(1)));
+        assert_eq!(first.states["draft-1"], Some(fixture(1)));
+        let next = reader.read_pull(&scope(), &["draft-1".into()]).unwrap();
+        assert_eq!(next.progress, Some(progress(2)));
+        assert_eq!(next.states["draft-1"], Some(fixture(2)));
+    }
+    #[test]
+    fn malformed_known_table_names_are_refused_before_schema_or_journal_changes() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("cloud.sqlite3");
+        let db = Connection::open(&path).unwrap();
+        db.execute_batch("CREATE TABLE cloud_meta(id INTEGER PRIMARY KEY CHECK(id=1),version INTEGER NOT NULL); INSERT INTO cloud_meta VALUES(1,1); CREATE TABLE cloud_drafts(scope TEXT NOT NULL,note_id TEXT NOT NULL,generation INTEGER NOT NULL,payload TEXT NOT NULL,PRIMARY KEY(scope,note_id)); INSERT INTO cloud_drafts VALUES('synthetic','draft-1',1,'preserved'); PRAGMA user_version=1;").unwrap();
+        assert!(Cache::open(&path, false).is_err());
+        assert_eq!(
+            db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
+                .unwrap(),
+            1
+        );
+        assert_eq!(
+            db.query_row("PRAGMA journal_mode", [], |r| r.get::<_, String>(0))
+                .unwrap(),
+            "delete"
+        );
+        assert_eq!(
+            db.query_row("SELECT payload FROM cloud_drafts", [], |r| r
+                .get::<_, String>(0))
+                .unwrap(),
+            "preserved"
+        );
+        assert_eq!(
+            db.query_row(
+                "SELECT count(*) FROM sqlite_master WHERE name='cloud_pulls'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )
+            .unwrap(),
+            0
+        );
     }
 }
