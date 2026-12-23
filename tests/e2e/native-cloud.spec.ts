@@ -1,0 +1,128 @@
+import { randomUUID } from "node:crypto";
+import { resolve } from "node:path";
+import { expect, test } from "@playwright/test";
+import { startCloudUploadServer } from "../fixtures/cloud-upload-server";
+import {
+  syntheticAccessToken,
+  syntheticPublicJwks,
+} from "../fixtures/cloud-auth";
+import { cloudScope } from "../fixtures/cloud-durable-contract";
+import type {} from "../fixtures/native-cloud";
+let server: Awaited<ReturnType<typeof startCloudUploadServer>>;
+const errors: string[] = [];
+test.beforeEach(async ({ page, baseURL }) => {
+  server = await startCloudUploadServer(
+    new URL(baseURL!).origin,
+    undefined,
+    true,
+  );
+  errors.length = 0;
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.exposeFunction("syntheticNativeTokens", async (nonce: string) => ({
+    token_type: "Bearer",
+    access_token: syntheticAccessToken(cloudScope.ownerSubject),
+    id_token: syntheticAccessToken(cloudScope.ownerSubject, {
+      token_use: "id",
+      client_id: undefined,
+      scope: undefined,
+      aud: "syntheticNative",
+      nonce,
+    }),
+  }));
+  await page.addInitScript(
+    (c) =>
+      Reflect.set(window, "nativeCloudConfig", {
+        ...c,
+        jwks: JSON.parse(c.jwks),
+      }),
+    {
+      api: server.api,
+      token: server.token,
+      scope: cloudScope,
+      jwks: JSON.stringify(syntheticPublicJwks()),
+    },
+  );
+  await page.goto(
+    `/@fs${resolve("tests/fixtures/native-cloud.html")}?db=peel-m0-cloud-native-wiring-${randomUUID()}`,
+  );
+  await page.waitForFunction(() => !!window.nativeCloudFixture);
+});
+test.afterEach(async ({ page }) => {
+  server.release();
+  if (!page.isClosed()) {
+    await page.evaluate(() => window.nativeCloudFixture.destroy());
+    expect(await page.evaluate(() => indexedDB.databases())).toEqual([]);
+  }
+  await server.close();
+  expect(errors).toEqual([]);
+});
+test("verifies sign-in and prepares the account without opening a Local DB, uploading notes or selecting Cloud storage", async ({
+  page,
+}) => {
+  await page
+    .getByRole("button", { name: "Sign in to Cloud", exact: true })
+    .click();
+  await expect(page.getByRole("status")).toContainText(
+    "Local storage is still selected",
+  );
+  expect(server.control.committed).toBe(0);
+  expect(server.control.downloaded).toBe(0);
+  expect(
+    await page.evaluate(async () =>
+      (await indexedDB.databases()).some((x) => x.name === "peel-local-v1"),
+    ),
+  ).toBe(false);
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("Sign in to prepare");
+});
+test("wires native session owners/downloads to the editor and retains Pending through Put away under a held reply", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page
+    .getByRole("button", { name: "Sign in to Cloud", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Open synthetic Cloud workspace" })
+    .click();
+  const library = page.getByRole("region", { name: "Cached Cloud library" });
+  await expect(library).toBeVisible();
+  await expect.poll(() => server.control.downloaded).toBeGreaterThan(0);
+  server.control.hold = true;
+  await library.getByRole("button", { name: "New note", exact: true }).click();
+  const editor = page.locator(".cm-content");
+  await editor.fill("Synthetic native UI draft");
+  await expect.poll(() => server.control.committed).toBe(1);
+  await page.getByRole("button", { name: "Put away note" }).click();
+  await expect(library).toContainText("Synthetic native UI draft");
+  await expect(library).toContainText("Pending upload");
+  server.release();
+  await expect(library).toContainText("Saved in Cloud");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.evaluate(() => window.nativeCloudFixture.signOut());
+  await expect(library).toHaveCount(0);
+  await expect(
+    page.getByText("Cloud library unavailable.", { exact: false }),
+  ).toBeVisible();
+});
+test("canceling an uncooperative native browser cannot prepare a late account", async ({
+  page,
+}) => {
+  await page.evaluate(() => window.nativeCloudFixture.holdBrowser());
+  await page
+    .getByRole("button", { name: "Sign in to Cloud", exact: true })
+    .click();
+  await page.waitForFunction(() => window.nativeCloudFixture.browserEntered());
+  await page.getByRole("button", { name: "Cancel sign-in" }).click();
+  await page.evaluate(() => window.nativeCloudFixture.releaseBrowser());
+  await expect(page.getByRole("status")).toContainText("Sign in to prepare");
+  await expect(
+    page.getByRole("button", { name: "Open synthetic Cloud workspace" }),
+  ).toHaveCount(0);
+  expect(server.control.committed).toBe(0);
+  expect(server.control.downloaded).toBe(0);
+});
