@@ -1,3 +1,4 @@
+import { CLOUD_NATIVE_CALLBACKS } from "../../packages/cloud-protocol/src/native-auth-config.ts";
 const ref = (name: string) => ({ Ref: name });
 const attr = (name: string, key: string) => ({ "Fn::GetAtt": [name, key] });
 const sub = (value: string) => ({ "Fn::Sub": value });
@@ -107,7 +108,7 @@ export function cloudDataIdentityTemplate(runId: string) {
           AllowedOAuthFlowsUserPoolClient: true,
           AllowedOAuthFlows: ["code"],
           AllowedOAuthScopes: ["openid", cloudDevScope],
-          CallbackURLs: [cloudDevCallback],
+          CallbackURLs: [cloudDevCallback, ...CLOUD_NATIVE_CALLBACKS],
           DefaultRedirectURI: cloudDevCallback,
           SupportedIdentityProviders: ["COGNITO"],
           ExplicitAuthFlows: ["ALLOW_REFRESH_TOKEN_AUTH"],
