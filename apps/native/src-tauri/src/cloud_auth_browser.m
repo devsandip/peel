@@ -1,6 +1,7 @@
 @import AuthenticationServices;
 #import <Foundation/Foundation.h>
 #import <TargetConditionals.h>
+#import <dispatch/dispatch.h>
 #if TARGET_OS_OSX
 #import <AppKit/AppKit.h>
 #else
@@ -25,6 +26,7 @@ static uint64_t activeGeneration;
 // Rust schedules these entry points on the app's main thread.
 void synkies_auth_browser_start(uint64_t generation, const char *rawURL, const char *rawScheme, SynkiesAuthReply reply) {
     @autoreleasepool {
+        @try {
         if (![NSThread isMainThread] || activeSession != nil) { reply(generation, NULL, 1); return; }
         NSURL *url = [NSURL URLWithString:[NSString stringWithUTF8String:rawURL]];
         NSString *scheme = [NSString stringWithUTF8String:rawScheme];
@@ -43,16 +45,20 @@ void synkies_auth_browser_start(uint64_t generation, const char *rawURL, const c
         if (url == nil || scheme == nil || anchor == nil) { reply(generation, NULL, 1); return; }
         activeGeneration = generation;
         ASWebAuthenticationSessionCompletionHandler completion = ^(NSURL *callback, NSError *error) {
-            if (activeGeneration != generation) return;
-            activeSession = nil;
-            activePresentation = nil;
-            activeGeneration = 0;
-            NSString *text = callback.absoluteString;
-            if (error != nil || text == nil || [text lengthOfBytesUsingEncoding:NSUTF8StringEncoding] > 8192) {
-                reply(generation, NULL, 1);
-            } else {
-                reply(generation, text.UTF8String, 0);
-            }
+            void (^finish)(void) = ^{
+                if (activeGeneration != generation) return;
+                activeSession = nil;
+                activePresentation = nil;
+                activeGeneration = 0;
+                NSString *text = callback.absoluteString;
+                if (error != nil || text == nil || [text lengthOfBytesUsingEncoding:NSUTF8StringEncoding] > 8192) {
+                    reply(generation, NULL, 1);
+                } else {
+                    reply(generation, text.UTF8String, 0);
+                }
+            };
+            if (NSThread.isMainThread) finish();
+            else dispatch_async(dispatch_get_main_queue(), finish);
         };
         if (@available(iOS 17.4, macOS 14.4, *)) {
             activeSession = [[ASWebAuthenticationSession alloc] initWithURL:url callback:[ASWebAuthenticationSessionCallback callbackWithCustomScheme:scheme] completionHandler:completion];
@@ -67,6 +73,13 @@ void synkies_auth_browser_start(uint64_t generation, const char *rawURL, const c
         activeSession.presentationContextProvider = activePresentation;
         activeSession.prefersEphemeralWebBrowserSession = YES;
         if (![activeSession start]) {
+            activeSession = nil;
+            activePresentation = nil;
+            activeGeneration = 0;
+            reply(generation, NULL, 1);
+        }
+        } @catch (NSException *exception) {
+            (void)exception;
             activeSession = nil;
             activePresentation = nil;
             activeGeneration = 0;
