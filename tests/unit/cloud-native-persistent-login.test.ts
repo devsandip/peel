@@ -477,3 +477,18 @@ it("bounds an uncooperative initial read and refuses its late reservation after 
   expect(h.store.writes).toEqual([]);
   expect(h.authorize).not.toHaveBeenCalled();
 });
+it("lets explicit logout fence a canceled browser attempt before best-effort cleanup", async () => {
+  const h = harness(),
+    browser = deferred<string>();
+  h.authorize.mockImplementation(async () => browser.promise);
+  const task = h.login.signIn(),
+    refusal = expect(task).rejects.toThrow(error);
+  await vi.waitFor(() => expect(h.authorize).toHaveBeenCalledTimes(1));
+  await h.login.signOut();
+  await refusal;
+  browser.resolve("app.synkies.iphone:/auth/callback?code=late");
+  await tick();
+  expect(h.login.snapshot().kind).toBe("signed-out");
+  expect(h.store.value?.phase).toBe("signed-out");
+  expect(h.fetcher).not.toHaveBeenCalled();
+});
