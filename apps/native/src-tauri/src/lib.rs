@@ -1,4 +1,5 @@
 mod cloud_auth_browser;
+mod cloud_http;
 mod controller;
 mod db;
 #[cfg(all(test, unix))]
@@ -1156,6 +1157,9 @@ pub fn run() {
         })
         .on_menu_event(|app, event| menu_action(app, event.id().as_ref()))
         .invoke_handler(tauri::generate_handler![
+            cloud_http::native_cloud_begin_http,
+            cloud_http::native_cloud_finish_http,
+            cloud_http::native_cloud_cancel_http,
             cloud_auth_browser::native_cloud_begin_authorize,
             cloud_auth_browser::native_cloud_finish_authorize,
             cloud_auth_browser::native_cloud_cancel_authorize,

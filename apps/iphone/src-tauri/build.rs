@@ -10,8 +10,11 @@ fn main() {
         } else {
             std::env::set_var("MACOSX_DEPLOYMENT_TARGET", "14.0");
         }
+        let http = std::path::Path::new(path).with_file_name("cloud_http.m");
+        println!("cargo:rerun-if-changed={}", http.display());
         cc::Build::new()
             .file(path)
+            .file(http)
             .flag("-fobjc-arc")
             .flag("-fblocks")
             .flag("-fmodules")
