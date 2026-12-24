@@ -20,6 +20,8 @@ export function NativeCloudAccount({
   onPrepared,
 }: NativeCloudAccountProps) {
   const view = useSyncExternalStore(login.subscribe, login.snapshot);
+  const hasAccount =
+    view.kind === "signed-in" || view.kind === "sign-in-required";
   const [busy, setBusy] = useState(false),
     [prepared, setPrepared] = useState<string | null>(null),
     [error, setError] = useState(false);
@@ -96,7 +98,9 @@ export function NativeCloudAccount({
             ? prepared
               ? "Signed in. Local storage is still selected."
               : "Signed in to Cloud."
-            : "Sign in to prepare your Cloud library."}
+            : view.kind === "sign-in-required"
+              ? "Sign in again to access Cloud. Your cached drafts remain available on this device."
+              : "Sign in to prepare your Cloud library."}
       </p>
       {error && (
         <p role="alert">
@@ -105,9 +109,9 @@ export function NativeCloudAccount({
         </p>
       )}
       <button disabled={busy} onClick={() => void signIn()}>
-        {view.kind === "signed-in" ? "Sign in again" : "Sign in to Cloud"}
+        {hasAccount ? "Sign in again" : "Sign in to Cloud"}
       </button>
-      {(busy || view.kind === "signed-in") && (
+      {(busy || hasAccount) && (
         <button onClick={signOut}>
           {busy ? "Cancel sign-in" : "Sign out"}
         </button>
