@@ -6,6 +6,7 @@ export type NativeCredentialRecord = Readonly<{
   sessionId: string;
   revision: string;
   refreshToken: string | null;
+  originalNonce?: string;
 }>;
 type Call = <T>(command: string, args: Record<string, unknown>) => Promise<T>;
 const unavailable = () =>
@@ -17,41 +18,56 @@ const uuid = (value: unknown): value is string =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(
     value,
   );
-function record(input: unknown): NativeCredentialRecord {
-  const value = structuredClone(input) as NativeCredentialRecord,
-    keys = [
-      "version",
-      "phase",
-      "ownerSubject",
-      "sessionId",
-      "revision",
-      "refreshToken",
-    ];
-  if (
-    !value ||
-    typeof value !== "object" ||
-    Array.isArray(value) ||
-    Object.keys(value).length !== keys.length ||
-    keys.some((k) => !Object.hasOwn(value, k)) ||
-    value.version !== 1 ||
-    !uuid(value.sessionId) ||
-    !uuid(value.revision) ||
-    !["pending", "active", "signed-out"].includes(value.phase)
-  )
-    throw unavailable();
-  if (value.phase === "active") {
+export function validateNativeCredentialRecord(
+  input: unknown,
+): NativeCredentialRecord {
+  try {
+    const value = structuredClone(input) as NativeCredentialRecord,
+      hasNonce = !!value && Object.hasOwn(value, "originalNonce"),
+      keys = [
+        "version",
+        "phase",
+        "ownerSubject",
+        "sessionId",
+        "revision",
+        "refreshToken",
+        ...(hasNonce ? ["originalNonce"] : []),
+      ];
     if (
-      typeof value.ownerSubject !== "string" ||
-      !/^[a-zA-Z0-9][a-zA-Z0-9:_-]{0,255}$/.test(value.ownerSubject) ||
-      typeof value.refreshToken !== "string" ||
-      !/^\S+$/.test(value.refreshToken) ||
-      value.refreshToken.length > 8192 ||
-      /[^\x21-\x7e]/.test(value.refreshToken)
+      !value ||
+      typeof value !== "object" ||
+      Array.isArray(value) ||
+      Object.keys(value).length !== keys.length ||
+      keys.some((k) => !Object.hasOwn(value, k)) ||
+      value.version !== 1 ||
+      !uuid(value.sessionId) ||
+      !uuid(value.revision) ||
+      !["pending", "active", "signed-out"].includes(value.phase)
     )
       throw unavailable();
-  } else if (value.ownerSubject !== null || value.refreshToken !== null)
+    if (
+      hasNonce &&
+      (value.phase !== "active" ||
+        typeof value.originalNonce !== "string" ||
+        !/^[a-zA-Z0-9_-]{43}$/.test(value.originalNonce))
+    )
+      throw unavailable();
+    if (value.phase === "active") {
+      if (
+        typeof value.ownerSubject !== "string" ||
+        !/^[a-zA-Z0-9][a-zA-Z0-9:_-]{0,255}$/.test(value.ownerSubject) ||
+        typeof value.refreshToken !== "string" ||
+        !/^\S+$/.test(value.refreshToken) ||
+        value.refreshToken.length > 8192 ||
+        /[^\x21-\x7e]/.test(value.refreshToken)
+      )
+        throw unavailable();
+    } else if (value.ownerSubject !== null || value.refreshToken !== null)
+      throw unavailable();
+    return Object.freeze(value);
+  } catch {
     throw unavailable();
-  return Object.freeze(value);
+  }
 }
 /** Secure storage only. Normal logout writes a signed-out revision fence before stopping writers. */
 export class NativeCloudCredentialStore {
@@ -73,7 +89,7 @@ export class NativeCloudCredentialStore {
       const value = await this.call<unknown>("native_cloud_credential_read", {
         profileId: this.profileId,
       });
-      return value === null ? null : record(value);
+      return value === null ? null : validateNativeCredentialRecord(value);
     } catch {
       throw unavailable();
     }
@@ -83,7 +99,7 @@ export class NativeCloudCredentialStore {
     input: NativeCredentialRecord,
   ): Promise<boolean> {
     try {
-      const next = record(input);
+      const next = validateNativeCredentialRecord(input);
       if (
         expectedRevision !== null &&
         (!uuid(expectedRevision) || expectedRevision === next.revision)

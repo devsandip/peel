@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 import {
   NativeCloudCredentialStore,
+  validateNativeCredentialRecord,
   type NativeCredentialRecord,
 } from "../../packages/storage/src/native-cloud-credentials";
 const profile = "p".repeat(43);
@@ -107,4 +108,66 @@ it("rejects foreign profile shapes and refuses browser fallback", () => {
     expect(() => new NativeCloudCredentialStore(value, call)).toThrow(failure);
   expect(() => new NativeCloudCredentialStore(profile)).toThrow(failure);
   expect(call).not.toHaveBeenCalled();
+});
+it("keeps legacy records nonce-less and roundtrips an active original nonce", async () => {
+  let stored: NativeCredentialRecord | null = null;
+  const call = async <T>(command: string, args: any): Promise<T> => {
+    if (command.endsWith("read")) return stored as T;
+    stored = args.record;
+    return true as T;
+  };
+  const store = new NativeCloudCredentialStore(profile, call),
+    legacy = fresh();
+  await store.write(null, legacy);
+  expect(Object.hasOwn((await store.read())!, "originalNonce")).toBe(false);
+  const active = { ...fresh(), originalNonce: "n".repeat(43) };
+  await store.write(legacy.revision, active);
+  expect(await store.read()).toEqual(active);
+});
+it("rejects null, malformed and non-active nonce context before IPC", async () => {
+  const call = vi.fn(async () => true) as any,
+    store = new NativeCloudCredentialStore(profile, call);
+  for (const originalNonce of [
+    null,
+    undefined,
+    "",
+    "n".repeat(42),
+    "n".repeat(44),
+    "bad nonce",
+  ])
+    await expect(
+      store.write(null, { ...fresh(), originalNonce } as any),
+    ).rejects.toThrow(failure);
+  for (const phase of ["pending", "signed-out"] as const)
+    await expect(
+      store.write(null, {
+        ...fresh(),
+        phase,
+        ownerSubject: null,
+        refreshToken: null,
+        originalNonce: "n".repeat(43),
+      }),
+    ).rejects.toThrow(failure);
+  expect(call).not.toHaveBeenCalled();
+});
+it("refuses malformed nonce metadata returned by the native store", async () => {
+  for (const originalNonce of [null, 17, "short"]) {
+    const call = async <T>(): Promise<T> =>
+      ({ ...fresh(), originalNonce }) as T;
+    await expect(
+      new NativeCloudCredentialStore(profile, call).read(),
+    ).rejects.toThrow(failure);
+  }
+});
+
+it("normalizes cloning and accessor failures before returning credential metadata", () => {
+  const value = fresh();
+  Object.defineProperty(value, "refreshToken", {
+    enumerable: true,
+    get() {
+      throw Error("Synthetic private accessor diagnostic");
+    },
+  });
+  for (const input of [value, { ...fresh(), unexpected: () => {} }])
+    expect(() => validateNativeCredentialRecord(input)).toThrow(failure);
 });

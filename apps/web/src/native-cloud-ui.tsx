@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { CloudNativeLogin } from "./cloud-native-login";
+import type { NativeAccountController } from "./cloud-native-login";
 import type { CloudNativeSession } from "./cloud-native-http";
 import type { CloudNativeWorkspaceSession } from "./cloud-native-workspace-session";
 import {
@@ -8,7 +8,7 @@ import {
 } from "./cloud-workspace";
 
 export interface NativeCloudAccountProps {
-  login: CloudNativeLogin;
+  login: NativeAccountController;
   workspace: (session: CloudNativeSession) => CloudNativeWorkspaceSession;
   /** Readiness notification only. It must not implicitly activate or upload a Local library. */
   onPrepared?: (workspace: CloudNativeWorkspaceSession) => void;
@@ -24,26 +24,29 @@ export function NativeCloudAccount({
     view.kind === "signed-in" || view.kind === "sign-in-required";
   const [busy, setBusy] = useState(false),
     [prepared, setPrepared] = useState<string | null>(null),
-    [error, setError] = useState(false);
+    [error, setError] = useState<"prepare" | "sign-out" | null>(null),
+    [leaving, setLeaving] = useState(false);
   const binding = useRef({ login, workspace, onPrepared, epoch: 0 });
   if (
     binding.current.login !== login ||
     binding.current.workspace !== workspace
-  ) {
+  )
     binding.current = {
       login,
       workspace,
       onPrepared,
       epoch: binding.current.epoch + 1,
     };
-  }
   binding.current.onPrepared = onPrepared;
-  const running = useRef(false);
+  const running = useRef(false),
+    exiting = useRef(false);
   useEffect(() => {
     running.current = false;
+    exiting.current = false;
     setBusy(false);
+    setLeaving(false);
     setPrepared(null);
-    setError(false);
+    setError(null);
   }, [login, workspace]);
   useEffect(
     () => () => {
@@ -52,11 +55,11 @@ export function NativeCloudAccount({
     [],
   );
   const signIn = async () => {
-    if (running.current) return;
+    if (running.current || exiting.current) return;
     running.current = true;
     const epoch = ++binding.current.epoch;
     setBusy(true);
-    setError(false);
+    setError(null);
     setPrepared(null);
     try {
       const session = await login.signIn();
@@ -72,7 +75,7 @@ export function NativeCloudAccount({
       setPrepared(session.sessionId);
       binding.current.onPrepared?.(model);
     } catch {
-      if (epoch === binding.current.epoch) setError(true);
+      if (epoch === binding.current.epoch) setError("prepare");
     } finally {
       if (epoch === binding.current.epoch) {
         running.current = false;
@@ -80,40 +83,73 @@ export function NativeCloudAccount({
       }
     }
   };
-  const signOut = () => {
-    binding.current.epoch++;
+  const signOut = async () => {
+    if (exiting.current) return;
+    exiting.current = true;
+    const epoch = ++binding.current.epoch;
     running.current = false;
-    login.signOut();
     setPrepared(null);
     setBusy(false);
-    setError(false);
+    setLeaving(true);
+    setError(null);
+    try {
+      await login.signOut();
+    } catch {
+      if (epoch === binding.current.epoch) setError("sign-out");
+    } finally {
+      if (epoch === binding.current.epoch) {
+        exiting.current = false;
+        setLeaving(false);
+      }
+    }
   };
+  const signingOut = leaving || view.kind === "signing-out";
+  const logoutFailed =
+    error === "sign-out" || view.kind === "sign-out-unavailable";
   return (
     <section aria-label="Cloud account">
       <h2>Cloud account</h2>
       <p role="status">
-        {busy
-          ? "Preparing your Cloud account…"
-          : view.kind === "signed-in"
-            ? prepared
-              ? "Signed in. Local storage is still selected."
-              : "Signed in to Cloud."
-            : view.kind === "sign-in-required"
-              ? "Sign in again to access Cloud. Your cached drafts remain available on this device."
-              : "Sign in to prepare your Cloud library."}
+        {signingOut
+          ? "Signing out…"
+          : logoutFailed
+            ? "Sign-out did not finish. Retry before leaving."
+            : busy
+              ? "Preparing your Cloud account…"
+              : view.kind === "signed-in"
+                ? prepared
+                  ? "Signed in. Local storage is still selected."
+                  : "Signed in to Cloud."
+                : view.kind === "sign-in-required"
+                  ? "Sign in again to access Cloud. Your cached drafts remain available on this device."
+                  : "Sign in to prepare your Cloud library."}
       </p>
-      {error && (
+      {(error || logoutFailed) && (
         <p role="alert">
-          Could not prepare Cloud. Your notes and pending drafts remain on this
-          device.
+          {logoutFailed
+            ? "Could not finish signing out. Retry."
+            : "Could not prepare Cloud. Your notes and pending drafts remain on this device."}
         </p>
       )}
-      <button disabled={busy} onClick={() => void signIn()}>
+      <button
+        disabled={busy || signingOut || logoutFailed}
+        onClick={() => void signIn()}
+      >
         {hasAccount ? "Sign in again" : "Sign in to Cloud"}
       </button>
-      {(busy || hasAccount) && (
-        <button onClick={signOut}>
-          {busy ? "Cancel sign-in" : "Sign out"}
+      {(busy ||
+        hasAccount ||
+        signingOut ||
+        logoutFailed ||
+        view.kind === "unavailable") && (
+        <button disabled={signingOut} onClick={() => void signOut()}>
+          {signingOut
+            ? "Signing out…"
+            : logoutFailed
+              ? "Retry sign out"
+              : busy
+                ? "Cancel sign-in"
+                : "Sign out"}
         </button>
       )}
       <p>

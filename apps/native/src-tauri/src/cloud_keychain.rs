@@ -14,6 +14,11 @@ fn required_option<'de, D: Deserializer<'de>>(
 ) -> std::result::Result<Option<String>, D::Error> {
     Option::<String>::deserialize(d)
 }
+fn present_string<'de, D: Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<Option<String>, D::Error> {
+    String::deserialize(d).map(Some)
+}
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Credential {
@@ -25,6 +30,12 @@ pub struct Credential {
     revision: String,
     #[serde(deserialize_with = "required_option")]
     refresh_token: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "present_string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    original_nonce: Option<String>,
 }
 fn uuid(value: &str) -> bool {
     uuid::Uuid::parse_str(value).is_ok_and(|id| {
@@ -61,6 +72,13 @@ impl Credential {
             || !uuid(&self.revision)
             || (active && !(owner && token))
             || (!active && (self.owner_subject.is_some() || self.refresh_token.is_some()))
+            || self.original_nonce.as_ref().is_some_and(|s| {
+                !active
+                    || s.len() != 43
+                    || !s
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+            })
         {
             return Err(FAILURE.into());
         }
@@ -312,6 +330,7 @@ mod tests {
             session_id: uuid::Uuid::new_v4().to_string(),
             revision: uuid::Uuid::new_v4().to_string(),
             refresh_token: active.then(|| "synthetic-refresh-only".into()),
+            original_nonce: None,
         }
     }
     fn key() -> String {
@@ -480,5 +499,47 @@ mod tests {
         assert!(store.read(&cleanup.profile).unwrap() == Some(tombstone.clone()));
         assert!(store.delete(&cleanup.profile, &tombstone.revision).unwrap());
         assert!(store.read(&cleanup.profile).unwrap().is_none());
+    }
+    #[test]
+    fn active_nonce_roundtrip_preserves_legacy_records() {
+        let store = Store {
+            service: "synthetic-nonce".into(),
+            backend: Memory::default(),
+        };
+        let legacy = value(Phase::Active);
+        assert!(serde_json::to_value(&legacy)
+            .unwrap()
+            .get("originalNonce")
+            .is_none());
+        assert!(store.write(&key(), None, legacy.clone()).unwrap());
+        let mut next = value(Phase::Active);
+        next.original_nonce = Some("n".repeat(43));
+        assert!(store
+            .write(&key(), Some(&legacy.revision), next.clone())
+            .unwrap());
+        assert!(store.read(&key()).unwrap() == Some(next));
+    }
+    #[test]
+    fn nonce_presence_is_active_only_and_never_null() {
+        for phase in [Phase::Pending, Phase::SignedOut] {
+            let mut c = value(phase);
+            c.original_nonce = Some("n".repeat(43));
+            assert!(c.validate().is_err());
+        }
+        for nonce in [
+            "".to_string(),
+            "n".repeat(42),
+            "n".repeat(44),
+            "bad nonce".into(),
+        ] {
+            let mut c = value(Phase::Active);
+            c.original_nonce = Some(nonce);
+            assert!(c.validate().is_err());
+        }
+        for nonce in [serde_json::Value::Null, serde_json::json!(17)] {
+            let mut c = serde_json::to_value(value(Phase::Active)).unwrap();
+            c["originalNonce"] = nonce;
+            assert!(serde_json::from_value::<Credential>(c).is_err());
+        }
     }
 }
