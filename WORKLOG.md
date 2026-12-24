@@ -2808,3 +2808,21 @@
 - Keep every test/build assertion and test deadline; allow a bounded additional15 minutes for cold native job execution. Canceled/timed-out checks remain non-passing.
 
 **15:49 follow-up:** Cache251's complete unsigned ARM64 Simulator build passes and local command23925 exits0. Frozen combined proofaa302717 records1275 unit/137 browser/six phone-layout,56 Mac/31 iPhone host, strict checks, both frontends, Mac packaging and unsigned Simulator. Staged secret scan passes. Neither source CI nor an actual-main pass is implied.
+
+## 2026-12-24 — Complete handover for a new session
+
+**Did:**
+- Wrote docs/reports/2026-12-24-session-handover.md with full source/branch/run tables, dependency order, staged merge trees, validation evidence, known failures, holds and exact first commands.
+- Refreshed live GitHub metadata at17:43: six sources all-four green;253/281/283 have native timeout/cancellation blockers;287 and main remain incomplete. Preserved public failure annotations.
+- Verified primary/remote mainfceb16f and both staged candidate trees; no helper, app merge or app test was run during this documentation turn.
+- Added a frozen journal entry and updated INDEX on the existing handoff branch; prepared a fresh ignored resume and five-line pointer.
+
+**State now:**
+- Cache251 and workspace269 have tested staged candidates against the same base. Merging either invalidates the other's base assertion. Current source-green status does not replace combined/review/policy or actual-main gates.
+- Cloud remains off, AWS allowance spent, question drafts unsent and physical-phone work held. Installed phone remains earlier Local Dogfood.
+
+**Next:**
+- A new session starts from rootRESUME.md and the complete handover, refreshes live source/main/review checks, then processes eligible focused merges and287 rollout. Preserve250/266 actual-main gates and all Cloud/phone holds.
+
+**Decisions:**
+- Keep the handover turn documentation-only. Preserve historical snapshots and current staged work; do not silently merge or restart operations while preparing the handoff.

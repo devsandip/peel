@@ -1,8 +1,8 @@
 # Synkies project journal
 
-Last refreshed: 2026-12-24 15:49 IST.
+Last refreshed: 2026-12-24 17:47 IST.
 
-Latest entry: [Cold native builds need more CI time](entries/2026-12-24-1548-native-ci-budget-correction.md).
+Latest entry: [Complete session handover](entries/2026-12-24-1747-complete-session-handover.md).
 
 Synkies is a fast sticky-note app with independent Mac notes, a searchable library, free independent Local storage and optional paid cloud-authoritative storage. It was called Peel until 28 October 2026.
 
@@ -12,13 +12,15 @@ I have an installed Local iPhone Dogfood app and existing Mac/browser developmen
 
 Main isfceb16f after CI267, HTTP259, login264, browser265, verifier276, native HTTP277 and Keychain271 merged. Every final source passed all four hosted gates. Combined merges preserve reviewed feature blobs or explicit registration unions and have separate full local validation. GitHub/Project evidence is verified; actual-main checks remain pending and unclaimed.
 
-Runtime284/PR285 has completed local validation:1,405 unit,151 browser, seven phone-layout,76 Mac/51 iPhone host cases, strict checks, Mac packaging, unsigned Simulator and production Chrome offline-shell checks. Opt-in fixtures and real provider/physical acceptance remain separate. Persistence281 and restore283 are also built and locally validated. The [latest entry](entries/2026-12-24-1548-native-ci-budget-correction.md) records persistence281's explicit45-minute hosted timeout and focused budget correction286/PR287. Its remaining doomed run was stopped and278/281 are Blocked pending a fresh corrected source. Other native gates are queued/running, with actual-main proof unclaimed. Tested workspace269 and current-main cache251 candidates remain staged. Cache251 also completes its unsigned Simulator build at15:49, with the full combined proof recorded separately. Source gates still govern integration.
+Runtime284/PR285, persistence281 and restore283 are built and locally validated with evidence and limits in the [complete handover](../docs/reports/2026-12-24-session-handover.md). The [latest entry](entries/2026-12-24-1747-complete-session-handover.md) records the17:43 live snapshot:251,255,268,269,279 and280 have all-four source success;253/281/283 have native timeout/cancellation blockers. Budget correction287 and other native jobs remain unfinished. Main's iPhone job timed out, so all-four actual-main evidence is unmet. Two fully tested staged integration candidates still share basefceb16f and must be processed one at a time. No app merge occurred during the handover turn.
 
 Installed/default builds remain independent Local libraries. Whole-library activation, native Cloud editor/floating-note integration, warm refresh, hosting/live/reconnect and connected acceptance remain.
 
 Cloud is off. The previous one-shot Lake inspection is spent;11 disabled regions remain unknown and51/30/31/243 remain blocked. Public documentation confirms regional inventory and does not resolve absence. A sanitized technical-question draft is unsent. No new AWS/provider/profile/config access, phone action, deployment or spending occurred. Scope remains in [PRD](../docs/PRD.md) and [SPEC](../docs/SPEC.md); [dated report](../docs/reports/2026-12-24-native-cloud-progress.md).
 
 ## Recent entries
+
+- [2026-12-24 17:47 IST: Complete session handover](entries/2026-12-24-1747-complete-session-handover.md)
 
 - [2026-12-24 15:48 IST: Cold native builds need more CI time](entries/2026-12-24-1548-native-ci-budget-correction.md)
 
@@ -37,8 +39,6 @@ Cloud is off. The previous one-shot Lake inspection is spent;11 disabled regions
 - [2026-12-23 22:25 IST: Native login and wiring; CI blocked](entries/2026-12-23-2225-native-login-wiring-ci-blocked.md)
 
 - [2026-12-23 19:21 IST: iPhone capture and native Cloud cache](entries/2026-12-23-1921-iphone-capture-cloud-cache.md)
-
-- [2026-10-30 18:42 IST: Three agents close conflict recovery](entries/2026-10-30-1842-three-agents-close-conflict-recovery.md)
 
 ## Weekly summaries
 
