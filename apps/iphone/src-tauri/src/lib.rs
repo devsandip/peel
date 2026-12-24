@@ -1,5 +1,8 @@
 #[path = "../../../native/src-tauri/src/cloud_auth_browser.rs"]
 mod cloud_auth_browser;
+#[path = "../../../native/src-tauri/src/cloud_cache.rs"]
+mod cloud_cache;
+
 #[path = "../../../native/src-tauri/src/db.rs"]
 #[allow(dead_code)] // Reuse the full repository; desktop placement APIs are not used on iPhone.
 mod db;
@@ -142,6 +145,12 @@ fn maintenance(store: tauri::State<Store>) -> Result<()> {
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
+            app.manage(cloud_cache::Store::new(
+                app.path()
+                    .app_data_dir()
+                    .map(|folder| folder.join("cloud-cache.sqlite3"))
+                    .map_err(|_| "Could not locate native Cloud storage.".to_string()),
+            ));
             let store = match app.path().app_data_dir() {
                 Ok(folder) => Store::open(folder.join("notes.sqlite3")),
                 Err(_) => Store::unavailable("Could not locate iPhone notes storage.".into()),
@@ -153,6 +162,8 @@ pub fn run() {
             cloud_auth_browser::native_cloud_begin_authorize,
             cloud_auth_browser::native_cloud_finish_authorize,
             cloud_auth_browser::native_cloud_cancel_authorize,
+            cloud_cache::read_cloud_draft,
+            cloud_cache::commit_cloud_draft,
             retry_open_notes,
             list_notes,
             get_note,

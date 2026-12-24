@@ -1,4 +1,5 @@
 mod cloud_auth_browser;
+mod cloud_cache;
 mod controller;
 mod db;
 #[cfg(all(test, unix))]
@@ -1133,6 +1134,9 @@ pub fn run() {
             let folder = std::env::var_os("PEEL_DATA_DIR")
                 .map(std::path::PathBuf::from)
                 .unwrap_or(app.path().app_data_dir()?);
+            app.manage(cloud_cache::Store::new(Ok(
+                folder.join("cloud-cache.sqlite3")
+            )));
             let library_controller = Controller::open(folder);
             let saved = library_controller
                 .library
@@ -1159,6 +1163,8 @@ pub fn run() {
             cloud_auth_browser::native_cloud_begin_authorize,
             cloud_auth_browser::native_cloud_finish_authorize,
             cloud_auth_browser::native_cloud_cancel_authorize,
+            cloud_cache::read_cloud_draft,
+            cloud_cache::commit_cloud_draft,
             list_notes,
             get_note,
             save_note,
