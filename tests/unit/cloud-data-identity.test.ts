@@ -1,3 +1,4 @@
+import { CLOUD_NATIVE_CALLBACKS } from "../../packages/cloud-protocol/src/native-auth-config";
 import { expect, it, vi } from "vitest";
 import { cloudDataIdentityTemplate } from "../../infra/cloud/data-identity";
 import { parseCloudDevConfig } from "../../infra/cloud/runtime";
@@ -165,7 +166,40 @@ it("wires generated outputs to the actual runtime and private code/S256 authoriz
   );
   expect(template.Resources.CloudClient.Properties.CallbackURLs).toEqual([
     url.searchParams.get("redirect_uri"),
+    ...CLOUD_NATIVE_CALLBACKS,
   ]);
   expect(url.searchParams.get("code_challenge_method")).toBe("S256");
   expect(url.searchParams.get("code_challenge")).toMatch(/^[a-zA-Z0-9_-]{43}$/);
+});
+
+it("pins native and web callbacks on the same secretless code client without changing inventory identities", () => {
+  const t = cloudDataIdentityTemplate(runA),
+    c = t.Resources.CloudClient.Properties;
+  expect(c.CallbackURLs).toEqual([
+    c.DefaultRedirectURI,
+    ...CLOUD_NATIVE_CALLBACKS,
+  ]);
+  expect(c.GenerateSecret).toBe(false);
+  expect(c.AllowedOAuthFlows).toEqual(["code"]);
+  expect(Object.keys(t.Resources)).toEqual([
+    "CloudTable",
+    "CloudUserPool",
+    "CloudSyncScope",
+    "CloudClient",
+    "CloudDomain",
+    "CloudBranding",
+  ]);
+  for (const callbackUri of CLOUD_NATIVE_CALLBACKS) {
+    const flow = createCloudAuthorizationHandshake({
+      providerOrigin: "https://synthetic-login.example",
+      clientId: "syntheticclient",
+      callbackUri,
+      scopes: c.AllowedOAuthScopes,
+      lifetimeMs: 300000,
+    });
+    const url = new URL(flow.begin().authorizationUrl);
+    expect(url.searchParams.get("redirect_uri")).toBe(callbackUri);
+    expect(url.searchParams.get("code_challenge_method")).toBe("S256");
+    flow.cancel();
+  }
 });

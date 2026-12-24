@@ -79,7 +79,18 @@ function refuseChanged(edit: (plan: any) => void) {
 afterEach(() => vi.restoreAllMocks());
 
 it("captures the actual normalized validator return as a deterministic original context without changing legacy formats", () => {
-  expect(cloudNormalizedPlanFixture()).toEqual(fixture());
+  const forward = cloudNormalizedPlanFixture();
+  const forwardContext = createCloudRunPlanContext(forward);
+  expect(forward.manifest.pin.templatesSha256).not.toBe(
+    matched.manifest.pin.templatesSha256,
+  );
+  expect(
+    readCloudRunPlanContext(forwardContext.json, forward.manifest),
+  ).toEqual(forwardContext);
+  refused(() =>
+    readCloudRunPlanContext(forwardContext.json, fixture().manifest),
+  );
+  // Historical recipes and their independently retained pins are not rewritten to match today's callbacks.
   const f = fixture(),
     result = createCloudRunPlanContext(f);
   expect(result.json).toBe(envelope(f));

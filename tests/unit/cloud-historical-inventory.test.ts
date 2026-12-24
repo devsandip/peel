@@ -90,7 +90,7 @@ function capture(
 }
 afterEach(() => vi.restoreAllMocks());
 
-it("keeps the pre-extraction v1 recipe, every current factory byte and inventory digest unchanged", () => {
+it("keeps the pre-extraction v1 recipe and decoder unchanged across intentional callback configuration changes", () => {
   expect(frozenRecipe.pin.sha256).toBe(
     "ba4ce28aec4c0cf3628177f54c52d9a0b35bee0fae5641c493bc3c1ba803f282",
   );
@@ -101,8 +101,34 @@ it("keeps the pre-extraction v1 recipe, every current factory byte and inventory
     "e7aab2a4b387858f92f396e4471aeae64420b1b4b09f8962fb5191f4d708c2a8",
   );
   expect(hash(frozenRecipe.json)).toBe(frozenRecipe.pin.sha256);
-  expect(capture()).toEqual(frozenRecipe);
-  const expected = cloudStackFixture().expected,
+  const forward = capture();
+  expect(forward.pin.templatesSha256).not.toBe(
+    frozenRecipe.pin.templatesSha256,
+  );
+  expect(() => readCloudRunManifest(forward.json, pin())).toThrow();
+  expect(() => readCloudRunManifest(frozenRecipe.json, forward.pin)).toThrow();
+  expect(
+    readHistoricalCloudInventory(
+      forward.json,
+      forward.pin,
+    ).inventory.stacks.flatMap((s) => s.resources),
+  ).toHaveLength(17);
+  const oldTemplates = JSON.parse(JSON.parse(frozenRecipe.json).templates);
+  const newTemplates = JSON.parse(JSON.parse(forward.json).templates);
+  // The original callback recipe stays frozen. Current templates add only the registered platform callbacks.
+  expect(
+    oldTemplates["data-identity"].Resources.CloudClient.Properties.CallbackURLs,
+  ).toEqual(["https://callback.peel.example/auth/callback"]);
+  for (const key of ["data-identity", "private-hosting"]) {
+    newTemplates[key].Resources.CloudClient.Properties.CallbackURLs = [
+      ...oldTemplates[key].Resources.CloudClient.Properties.CallbackURLs,
+    ];
+  }
+  expect(newTemplates).toEqual(oldTemplates);
+  const expected = expectedInventoryV1({
+      ...cloudStackFixture().input.inventory,
+      templatesSha256: frozenRecipe.pin.templatesSha256,
+    }),
     decoded = readHistoricalCloudInventory(frozenRecipe.json, pin());
   expect(decoded.inventory).toEqual(expected);
   expect(JSON.stringify(decoded.inventory)).toBe(
