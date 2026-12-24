@@ -18,14 +18,24 @@ import {
 } from "../../cloud-protocol/src/pull-local";
 import { CLOUD_PAGE_ITEMS } from "../../cloud-protocol/src/pull";
 
+import {
+  CloudLibraryPageBuilder,
+  type CloudLibraryStateStore,
+  type CloudLibraryRequest,
+  type CloudLibraryPage,
+} from "../../cloud-protocol/src/library-local";
+
 export type NativeCloudInvoke = <T>(
   command: string,
   args: Record<string, unknown>,
 ) => Promise<T>;
 /** Native retention only. The authenticated caller supplies the captured scope. */
-export class NativeCloudStateStore implements CloudPullStateStore {
+export class NativeCloudStateStore
+  implements CloudPullStateStore, CloudLibraryStateStore
+{
   private readonly scope: CloudScope;
   private closed = false;
+  private readonly scans = new Set<string>();
   constructor(
     scope: CloudScope,
     private readonly call: NativeCloudInvoke = invoke,
@@ -139,7 +149,98 @@ export class NativeCloudStateStore implements CloudPullStateStore {
       throw Error("Invalid native Cloud storage acknowledgement.");
     return committed;
   }
+  async listLibrary(
+    scope: CloudScope,
+    request: CloudLibraryRequest,
+  ): Promise<CloudLibraryPage> {
+    this.checkScope(scope);
+    const builder = new CloudLibraryPageBuilder(this.scope, request);
+    const raw = structuredClone(
+      await this.call<unknown>("begin_cloud_library_scan", {
+        scope: structuredClone(this.scope),
+      }),
+    );
+    if (!raw || typeof raw !== "object" || Array.isArray(raw))
+      throw Error("Invalid native Cloud library snapshot.");
+    const start = raw as { scanId: string; progress: CloudPullProgress | null };
+    if (
+      typeof start.scanId !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(
+        start.scanId,
+      )
+    )
+      throw Error("Invalid native Cloud library snapshot.");
+    const scanId = start.scanId;
+    this.scans.add(scanId);
+    let page: CloudLibraryPage;
+    try {
+      if (Object.keys(raw).sort().join() !== "progress,scanId")
+        throw Error("Invalid native Cloud library snapshot.");
+      const progress =
+        start.progress === null ? null : validatePullProgress(start.progress);
+      let after: string | null = null;
+      for (;;) {
+        this.checkScope(scope);
+        const raw = structuredClone(
+          await this.call<unknown>("next_cloud_library_scan", {
+            scope: structuredClone(this.scope),
+            scanId,
+          }),
+        );
+        this.checkScope(scope);
+        if (
+          !raw ||
+          typeof raw !== "object" ||
+          Array.isArray(raw) ||
+          Object.keys(raw).sort().join() !== "next,states"
+        )
+          throw Error("Invalid native Cloud library frame.");
+        const frame = raw as {
+          states: CloudClientState[];
+          next: string | null;
+        };
+        if (
+          !Array.isArray(frame.states) ||
+          frame.states.length > CLOUD_PAGE_ITEMS
+        )
+          throw Error("Invalid native Cloud library frame.");
+        for (const input of frame.states) {
+          const state = cloudStateInScope(this.scope, input?.noteId, input);
+          if (after !== null && state.noteId <= after)
+            throw Error("Invalid native Cloud library scan order.");
+          builder.add(state.noteId, state);
+          after = state.noteId;
+        }
+        if (frame.next === null) break;
+        if (
+          !frame.states.length ||
+          typeof frame.next !== "string" ||
+          frame.next !== after
+        )
+          throw Error("Invalid native Cloud library scan cursor.");
+      }
+      page = builder.finish(progress);
+    } finally {
+      this.scans.delete(scanId);
+      await this.endScan(scanId);
+    }
+    this.checkScope(scope);
+    return page;
+  }
+  private async endScan(scanId: string) {
+    try {
+      await this.call("end_cloud_library_scan", {
+        scope: structuredClone(this.scope),
+        scanId,
+      });
+    } catch {
+      /* Native expiry also bounds abandoned readers. */
+    }
+  }
   async close() {
     this.closed = true;
+    const scans = [...this.scans];
+    this.scans.clear();
+    await Promise.all(scans.map((scanId) => this.endScan(scanId)));
   }
 }

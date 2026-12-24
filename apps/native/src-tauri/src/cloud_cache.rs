@@ -5,6 +5,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
     sync::Mutex,
+    time::{Duration, Instant},
 };
 
 const MAX_SAFE: u64 = 9_007_199_254_740_991;
@@ -485,10 +486,89 @@ impl Cache {
     }
 }
 
+const SCAN_ERROR: &str = "Native Cloud library snapshot is unavailable. Reload the library.";
+const SCAN_LIMIT: usize = 4;
+struct LibraryScan {
+    cache: Cache,
+    scope: Scope,
+    key: String,
+    after: Option<String>,
+    expires: Instant,
+}
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScanStart {
+    scan_id: String,
+    progress: Option<Value>,
+}
+#[derive(Serialize)]
+pub struct ScanFrame {
+    states: Vec<Value>,
+    next: Option<String>,
+}
+impl LibraryScan {
+    fn open(path: &Path, scope: &Scope) -> Result<(Self, Option<Value>)> {
+        let key = scope.key()?;
+        let cache = Cache::open(path, false)?;
+        cache
+            .connection
+            .execute_batch("BEGIN")
+            .map_err(unavailable)?;
+        let progress = Cache::read_progress(&cache.connection, &key)?;
+        Ok((
+            Self {
+                cache,
+                scope: scope.clone(),
+                key,
+                after: None,
+                expires: Instant::now() + Duration::from_secs(60),
+            },
+            progress,
+        ))
+    }
+    fn frame(&mut self) -> Result<ScanFrame> {
+        self.cache.check_file()?;
+        let ids = self.cache.connection.prepare("SELECT note_id FROM cloud_drafts WHERE scope=?1 AND (?2 IS NULL OR note_id>?2) ORDER BY note_id LIMIT 32").map_err(unavailable)?
+            .query_map(params![self.key,self.after],|r|r.get::<_,String>(0)).map_err(unavailable)?
+            .collect::<rusqlite::Result<Vec<_>>>().map_err(unavailable)?;
+        let mut states = Vec::with_capacity(ids.len());
+        for id in &ids {
+            states.push(
+                Cache::read_record(&self.cache.connection, &self.key, &self.scope, id)?
+                    .ok_or(STORAGE_ERROR)?,
+            );
+        }
+        self.cache.check_file()?;
+        self.after = ids.last().cloned();
+        let next = if ids.len() == PAGE_ITEMS {
+            self.after.clone()
+        } else {
+            None
+        };
+        Ok(ScanFrame { states, next })
+    }
+}
+impl Drop for LibraryScan {
+    fn drop(&mut self) {
+        let _ = self.cache.connection.execute_batch("ROLLBACK");
+    }
+}
+fn validate_scan_id(id: &str) -> Result<()> {
+    if uuid::Uuid::parse_str(id)
+        .map(|value| value.to_string() == id)
+        .unwrap_or(false)
+    {
+        Ok(())
+    } else {
+        Err(REQUEST_ERROR.into())
+    }
+}
+
 pub struct Store {
     path: Result<PathBuf>,
     existing: bool,
     cache: Mutex<Option<Result<Cache>>>,
+    scans: Mutex<BTreeMap<String, LibraryScan>>,
 }
 impl Store {
     pub fn new(path: Result<PathBuf>) -> Self {
@@ -497,9 +577,69 @@ impl Store {
             path,
             existing,
             cache: Mutex::new(None),
+            scans: Mutex::new(BTreeMap::new()),
         }
     }
+    fn prune_scans(&self) -> Result<()> {
+        let now = Instant::now();
+        self.scans
+            .lock()
+            .map_err(unavailable)?
+            .retain(|_, scan| scan.expires > now);
+        Ok(())
+    }
+    fn begin_scan(&self, scope: &Scope) -> Result<ScanStart> {
+        scope.key()?;
+        self.prune_scans()?;
+        if self.scans.lock().map_err(unavailable)?.len() >= SCAN_LIMIT {
+            return Err(SCAN_ERROR.into());
+        }
+        let (scan, progress) = self.with(|cache| {
+            cache.check_file()?;
+            let result = LibraryScan::open(&cache.path, scope)?;
+            cache.check_file()?;
+            Ok(result)
+        })?;
+        let mut scans = self.scans.lock().map_err(unavailable)?;
+        if scans.len() >= SCAN_LIMIT {
+            return Err(SCAN_ERROR.into());
+        }
+        let scan_id = uuid::Uuid::new_v4().to_string();
+        scans.insert(scan_id.clone(), scan);
+        Ok(ScanStart { scan_id, progress })
+    }
+    fn next_scan(&self, scope: &Scope, id: &str) -> Result<ScanFrame> {
+        let key = scope.key()?;
+        validate_scan_id(id)?;
+        self.prune_scans()?;
+        let mut scans = self.scans.lock().map_err(unavailable)?;
+        let scan = scans.get_mut(id).ok_or(SCAN_ERROR)?;
+        if scan.key != key {
+            return Err(REQUEST_ERROR.into());
+        }
+        let frame = scan.frame();
+        if frame
+            .as_ref()
+            .map(|page| page.next.is_none())
+            .unwrap_or(true)
+        {
+            scans.remove(id);
+        }
+        frame
+    }
+    fn end_scan(&self, scope: &Scope, id: &str) -> Result<()> {
+        let key = scope.key()?;
+        validate_scan_id(id)?;
+        self.prune_scans()?;
+        let mut scans = self.scans.lock().map_err(unavailable)?;
+        if scans.get(id).is_some_and(|scan| scan.key != key) {
+            return Err(REQUEST_ERROR.into());
+        }
+        scans.remove(id);
+        Ok(())
+    }
     fn with<T>(&self, action: impl FnOnce(&mut Cache) -> Result<T>) -> Result<T> {
+        self.prune_scans()?;
         let mut guard = self.cache.lock().map_err(unavailable)?;
         if guard.is_none() {
             *guard = Some(
@@ -551,6 +691,27 @@ pub fn commit_cloud_pull(
     writes: Vec<PullWrite>,
 ) -> Result<bool> {
     store.with(|cache| cache.commit_pull(&scope, expected_generation, next, writes))
+}
+
+#[tauri::command]
+pub fn begin_cloud_library_scan(store: tauri::State<Store>, scope: Scope) -> Result<ScanStart> {
+    store.begin_scan(&scope)
+}
+#[tauri::command]
+pub fn next_cloud_library_scan(
+    store: tauri::State<Store>,
+    scope: Scope,
+    scan_id: String,
+) -> Result<ScanFrame> {
+    store.next_scan(&scope, &scan_id)
+}
+#[tauri::command]
+pub fn end_cloud_library_scan(
+    store: tauri::State<Store>,
+    scope: Scope,
+    scan_id: String,
+) -> Result<()> {
+    store.end_scan(&scope, &scan_id)
 }
 
 #[cfg(test)]
@@ -998,5 +1159,181 @@ mod tests {
             .unwrap(),
             0
         );
+    }
+    fn library_store(count: usize) -> (tempfile::TempDir, Store) {
+        let folder = tempfile::tempdir().unwrap();
+        let store = Store::new(Ok(folder.path().join("cloud.sqlite3")));
+        store
+            .with(|cache| {
+                cache.commit_pull(&scope(), None, progress(1), vec![])?;
+                for n in 0..count {
+                    let next = write(&format!("note-{n:02}"), None, 1);
+                    cache.commit(&scope(), &next.note_id, None, next.next)?;
+                }
+                Ok(())
+            })
+            .unwrap();
+        (folder, store)
+    }
+    #[test]
+    fn library_snapshots_stream_bounded_ordered_rows_and_close_at_completion() {
+        let (_folder, store) = library_store(65);
+        let start = store.begin_scan(&scope()).unwrap();
+        assert_eq!(start.progress, Some(progress(1)));
+        let mut ids = Vec::new();
+        loop {
+            let frame = store.next_scan(&scope(), &start.scan_id).unwrap();
+            assert!(frame.states.len() <= 32);
+            ids.extend(
+                frame
+                    .states
+                    .iter()
+                    .map(|s| s["noteId"].as_str().unwrap().to_string()),
+            );
+            if frame.next.is_none() {
+                break;
+            }
+        }
+        assert_eq!(
+            ids,
+            (0..65).map(|n| format!("note-{n:02}")).collect::<Vec<_>>()
+        );
+        assert!(store.scans.lock().unwrap().is_empty());
+        store.end_scan(&scope(), &start.scan_id).unwrap();
+    }
+    #[test]
+    fn library_frames_keep_one_snapshot_while_drafts_and_progress_continue_to_commit() {
+        let (_folder, store) = library_store(33);
+        let start = store.begin_scan(&scope()).unwrap();
+        assert_eq!(start.progress, Some(progress(1)));
+        let first = store.next_scan(&scope(), &start.scan_id).unwrap();
+        assert_eq!(first.states.len(), 32);
+        store
+            .with(|cache| {
+                cache.commit_pull(
+                    &scope(),
+                    Some(1),
+                    progress(2),
+                    vec![write("note-32", Some(1), 2), write("note-99", None, 1)],
+                )
+            })
+            .unwrap();
+        let last = store.next_scan(&scope(), &start.scan_id).unwrap();
+        assert_eq!(last.states.len(), 1);
+        assert!(last.next.is_none());
+        assert_eq!(last.states[0]["generation"], 1);
+        let fresh = store.begin_scan(&scope()).unwrap();
+        assert_eq!(fresh.progress, Some(progress(2)));
+        store.next_scan(&scope(), &fresh.scan_id).unwrap();
+        let last = store.next_scan(&scope(), &fresh.scan_id).unwrap();
+        assert_eq!(last.states.len(), 2);
+        assert_eq!(last.states[0]["generation"], 2);
+        assert_eq!(last.states[1]["noteId"], "note-99");
+    }
+    #[test]
+    fn library_handles_refuse_foreign_scopes_without_closing_the_owners_snapshot() {
+        let (_folder, store) = library_store(1);
+        let start = store.begin_scan(&scope()).unwrap();
+        for other in [
+            Scope {
+                owner_subject: "synthetic:other".into(),
+                ..scope()
+            },
+            Scope {
+                collection_id: "other".into(),
+                ..scope()
+            },
+            Scope {
+                mode_generation: 2,
+                ..scope()
+            },
+        ] {
+            assert!(store.next_scan(&other, &start.scan_id).is_err());
+            assert!(store.end_scan(&other, &start.scan_id).is_err());
+        }
+        assert_eq!(store.scans.lock().unwrap().len(), 1);
+        assert_eq!(
+            store
+                .next_scan(&scope(), &start.scan_id)
+                .unwrap()
+                .states
+                .len(),
+            1
+        );
+        assert!(store.scans.lock().unwrap().is_empty());
+        assert!(store.next_scan(&scope(), "invalid-handle").is_err());
+    }
+    #[test]
+    fn expired_snapshots_fail_truthfully_and_cache_activity_prunes_abandoned_readers() {
+        let (_folder, store) = library_store(1);
+        let start = store.begin_scan(&scope()).unwrap();
+        store
+            .scans
+            .lock()
+            .unwrap()
+            .get_mut(&start.scan_id)
+            .unwrap()
+            .expires = Instant::now() - Duration::from_secs(1);
+        assert_eq!(
+            store.next_scan(&scope(), &start.scan_id).err().unwrap(),
+            SCAN_ERROR
+        );
+        assert!(store.scans.lock().unwrap().is_empty());
+        store.begin_scan(&scope()).unwrap();
+        store.begin_scan(&scope()).unwrap();
+        for scan in store.scans.lock().unwrap().values_mut() {
+            scan.expires = Instant::now() - Duration::from_secs(1);
+        }
+        let next = write("note-00", Some(1), 2);
+        store
+            .with(|cache| cache.commit(&scope(), "note-00", Some(1), next.next))
+            .unwrap();
+        assert!(store.scans.lock().unwrap().is_empty());
+        assert_eq!(
+            store
+                .with(|cache| cache.read(&scope(), "note-00"))
+                .unwrap()
+                .unwrap()["generation"],
+            2
+        );
+    }
+    #[test]
+    fn snapshot_capacity_is_bounded_and_explicit_close_releases_a_slot() {
+        let (_folder, store) = library_store(0);
+        let mut ids = Vec::new();
+        for _ in 0..4 {
+            ids.push(store.begin_scan(&scope()).unwrap().scan_id);
+        }
+        assert!(store.begin_scan(&scope()).is_err());
+        store.end_scan(&scope(), &ids.remove(0)).unwrap();
+        ids.push(store.begin_scan(&scope()).unwrap().scan_id);
+        for id in ids {
+            store.end_scan(&scope(), &id).unwrap();
+        }
+        assert!(store.scans.lock().unwrap().is_empty());
+        let empty = store.begin_scan(&scope()).unwrap();
+        assert!(store
+            .next_scan(&scope(), &empty.scan_id)
+            .unwrap()
+            .states
+            .is_empty());
+        assert!(store.scans.lock().unwrap().is_empty());
+    }
+    #[test]
+    fn replaced_storage_refuses_a_library_frame_and_releases_its_snapshot() {
+        let (folder, store) = library_store(1);
+        let start = store.begin_scan(&scope()).unwrap();
+        std::fs::rename(
+            folder.path().join("cloud.sqlite3"),
+            folder.path().join("retained.sqlite3"),
+        )
+        .unwrap();
+        std::fs::write(
+            folder.path().join("cloud.sqlite3"),
+            b"synthetic replacement",
+        )
+        .unwrap();
+        assert!(store.next_scan(&scope(), &start.scan_id).is_err());
+        assert!(store.scans.lock().unwrap().is_empty());
     }
 }
