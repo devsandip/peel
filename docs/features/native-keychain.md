@@ -1,0 +1,27 @@
+# Native refresh-credential Keychain boundary
+
+[Issue 270](https://github.com/devsandip/peel/issues/270), milestone 3, supports SPEC Authentication and security: native refresh credentials belong in the OS Keychain, never settings/SQLite/localStorage. It depends on the Apple platform bridge PR 265. Parent 244/245 and actual provider/phone acceptance remain open.
+
+## Plan before code
+
+1. Add shared Apple Security generic-password operations with app-owned service and explicit public-profile namespaces. iOS uses AfterFirstUnlockThisDeviceOnly; Mac uses the non-synchronizing user login Keychain. Do not claim Mac legacy Keychain has iOS Data Protection migration semantics. Set synchronization false and refuse OS access/format errors; no plaintext fallback or raw-error/credential logging.
+2. Store a small exact-schema record with authenticated owner, session ID, independent random storage revision and opaque refresh credential. Validate profile IDs, canonical UUIDs, record shape/size and the separate Keychain revision marker. The caller must verify provider tokens before writing or trusting an owner for sync; this store is not an authentication grant.
+3. Use SecItemAdd for absent-only insertion and revision-conditioned SecItemUpdate/Delete queries through kSecAttrGeneric. A stale old write/delete cannot replace/remove a newer credential, including within one logical authentication session. No blind replace/delete or enumeration API.
+4. Expose bounded typed Tauri commands and an injected frontend store with the same contract. Keep OS calls noninteractive/fail closed; ordinary unit suites use mocks and do not query real credentials. Add an opt-in Mac-only fixture using a fresh random synthetic service/profile, only synthetic data, bounded operations and exact cleanup to verify native CAS. If OS access is unavailable, report that evidence separately rather than disabling protection.
+5. Run host validation/lint, frontend tests and unsigned Simulator compilation. No physical phone or existing app data is required. Refresh/restore integration into the login controller remains the next focused slice; default app stays Local until runtime/hosting/tier gates pass.
+
+Apple documents [the iOS accessibility class](https://developer.apple.com/documentation/security/ksecattraccessibleafterfirstunlockthisdeviceonly) and [the generic-password revision attribute](https://developer.apple.com/documentation/security/ksecattrgeneric). There is no new cryptographic algorithm, runtime package, provider operation or AWS authority in this boundary.
+
+The stored schema includes pending/active/signed-out phases. Only active records contain an owner and refresh secret. Pending/signed-out revision fences let the later login integration defeat a late absent-only insert after cancellation or sign-out. Normal sign-out must publish a fence; conditional deletion is for explicit cleanup after writers stop. The storage primitive does not by itself complete session restore/refresh or crash recovery.
+
+## Implementation and evidence
+
+Pre-code plan 9dcb08b precedes implementation. Both Apple crates compile the shared Security bridge and register scoped read/write/delete commands. The typed frontend adapter accepts an injected native IPC boundary, captures one profile ID, validates exact records/acknowledgements, and returns fixed errors. Default app entrypoints do not construct it or access credentials. No dependency version, entitlement, provisioning setting or storage-tier behavior changes.
+
+Local validation passes 1,160 unit tests in 92 files, including five frontend credential-store cases; TypeScript and configured formatting; 16 iPhone host tests and 41 Mac host tests; both strict Clippy checks and Rust formatting. Ordinary native suites exclude the opt-in Keychain fixture, and the existing Mac direct child fixture remains intentionally ignored. The opt-in Mac fixture was separately executed once and passed: fresh synthetic namespace, absent insert, conditional update, stale delete refusal, signed-out fence, stale write refusal and exact cleanup. This confirms these operations against this Mac's user Keychain, not real application credentials or iPhone protected storage.
+
+The unsigned iPhone Simulator archive builds successfully with the shared Security bridge. No phone was queried, connected, installed or launched. An initial host build caught a misplaced build-script path expression; it was corrected before these passing final checks. Hosted exact-head checks and author focused review remain required before merge. Session restore, refresh rotation/revocation and owner-bound offline lifetime still require their next integration slice. Cloud is off; managed provider and actual two-device acceptance are unproven.
+
+## UUID parity review
+
+A follow-up source review found that Rust checked UUID version/canonical spelling but not the RFC4122 variant, while the frontend required the variant as well. Native validation now rejects non-RFC4122 session/revision UUIDs, with explicit negative cases. The revised Rust source passes all41 Mac and16 iPhone host tests, both strict Clippy/format checks and a fresh unsigned Simulator archive. The synthetic OS Keychain fixture remains separately recorded at the previous source; it was not rerun because this correction changes only invalid UUID acceptance. New exact-head hosted gates are still required before merge.
