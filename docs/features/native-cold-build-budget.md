@@ -18,3 +18,7 @@ Final-source run51553642479 at3f90c064 timed out its iPhone job159331454311 at t
 ## Operational holds
 
 No physical-phone discovery, pairing, signing, installation, launch or testing. No AWS/provider/private configuration access, new inspection, provisioning, deployment, region/settings change or spending authority. Default Cloud remains off and installed Local libraries remain independent. This CI correction alone completes neither266's rollout nor the connected dogfood milestone.
+
+## Local validation and focused review
+
+Pre-code planfbda834 precedes the workflow edit. The complete file equals basefceb16f byte for byte after replacing exactly two45-minute job values with60. YAML parses in the existing Cloud-IaC Python environment; the four jobs retain60/60/15/10-minute limits. Whitespace and focused secret checks pass. Review confirms that all steps, assertions, test deadlines, cache scopes, tool pins, runners and permissions are unchanged. Review is by the implementing agent, not independent approval. No local application-suite rerun is claimed for this two-value workflow edit. Exact-source hosted success and integration remain pending;45-minute failures remain recorded.
