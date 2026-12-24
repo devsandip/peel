@@ -2750,3 +2750,22 @@
 
 **Decisions:**
 - Use isolated per-worktree Cargo outputs for differing native build-script inputs; an old shared archive caused a linker failure, corrected by rebuilding without production changes.
+
+
+## 2026-12-24 — Merge native HTTP/Keychain and wire account runtime
+
+**Did:**
+- Merged277/f7a1db7 and271/fceb16f after all four exact-source gates and separate full combined-merge checks, with preserved registrations/CC inputs, no-reply metadata and GitHub/Project/primary verification.
+- Opened persistence281 (now3f90c06) and restore283/95f3f3e. Corrected cleanup competing with explicit logout. Core full1271 unit/141 browser/six phone-layout passes; restore1339/144/six passes, with source gates and parents pending.
+- Built runtime284 after plan7a288f2: native public capability, deterministic public profile namespace, profile-bound cache/Keychain and nonblocking Mac/iPhone account wiring.1405 unit/151 browser and focused native checks pass; phone-fixture correction and packaging remain under validation.
+- Recorded the broader Core history scanner false positive at public pre-code documentation and corrected fail-fast shell handling. Focused PR scans pass; no real credential, exclusion or rewritten history.
+
+**State now:**
+- Mainfceb16f. Separate actual-main checks pending. Default/installed apps Local; Cloud off, phone held, AWS allowance spent and11 disabled regions unknown.
+- New runtime remains uncommitted and unpublished, isolated on codex/native-account-runtime. Temporary parent assemblies are only focused PR bases, never wholesale main integrations.
+
+**Next:**
+- Finish native-account-runtime-phone-recheck.log, then full runtime frontend/native/package checks, focused source review and a separate PR for284. Process remaining source gates/parent-order merges and250's actual-main requirement. Keep244/245/247 and Cloud blockers open honestly.
+
+**Decisions:**
+- Old public-profile and unscoped Cloud experiment storage stays untouched; a new profile does not imply erasure or automatic adoption.
