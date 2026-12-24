@@ -90,6 +90,9 @@ run("xcodebuild", [
   "-derivedDataPath",
   join(apple, "build/simulator"),
   "CODE_SIGNING_ALLOWED=NO",
+  // Match the Rust target above even when Xcode runs on an Intel host.
+  "ARCHS=arm64",
+  "ONLY_ACTIVE_ARCH=NO",
   "build",
 ]);
 const bundle = join(
@@ -98,6 +101,7 @@ const bundle = join(
 );
 if (!existsSync(bundle))
   throw new Error("iPhone Simulator app bundle was not produced");
+run("xcrun", ["lipo", join(bundle, "Synkies"), "-verify_arch", "arm64"]);
 console.log(
   JSON.stringify({
     simulatorApp: bundle,
@@ -143,6 +147,8 @@ if (process.argv.includes("--smoke-test")) {
     "-derivedDataPath",
     join(apple, "build/simulator"),
     "CODE_SIGNING_ALLOWED=NO",
+    "ARCHS=arm64",
+    "ONLY_ACTIVE_ARCH=NO",
     "test",
   ]);
 }

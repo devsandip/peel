@@ -38,3 +38,13 @@ Local compatibility validation also builds the unsigned iPhone Simulator archive
 ## Architecture-check command correction
 
 The early iPhone gate at efda594 verified the archive checksum, then failed because the lipo arguments were ordered incorrectly: the input file must precede the verification command. Use the selected Xcode tool explicitly through xcrun and correct both the XcodeGen and additive ARM64-package command to input-first order. The exact single-architecture forms pass locally for the pinned universal tool's Intel/ARM64 slices and the built Mac app's ARM64 slice; a missing Intel slice in the Mac app refuses. A preliminary local multi-architecture invocation was invalid, so the final verification executes the same single-architecture form as CI. No architecture assertion is removed. The efda594 failure remains explicit; fresh complete hosted checks are required on the corrected source.
+
+## Intel-hosted ARM64 Simulator selection
+
+Run51530805757 passed web/core, Cloud artifact and the complete native Mac job, including the ARM64 cross-package assertion. The iPhone job passed its nine Rust tests, strict lint and ARM64 Rust release build, then Xcode selected both Simulator architectures and failed because the generated x86_64 Externals library does not exist. The helper deliberately compiles aarch64-apple-ios-sim only.
+
+Before code: explicitly select ARCHS=arm64 and ONLY_ACTIVE_ARCH=NO for its unsigned Simulator archive and optional synthetic Simulator smoke invocation. Verify the produced app executable actually contains arm64 with the selected Xcode lipo. Keep the generic Simulator SDK destination, code-signing prohibition, Rust target, device recipe and rebuild gates. This makes the declared cross-build independent of the host architecture; it does not claim Intel Simulator execution or physical-device acceptance. Validate a fresh unsigned archive locally and require all four exact-head hosted gates again.
+
+The first local archive links successfully with explicit ARM64 settings. Its new post-build assertion initially used the generated target name rather than the actual executable name; Info.plist identifies the executable as Synkies. Corrected that path and directly verified its arm64 slice. A complete helper rerun must also pass before source publication. This local Apple Silicon evidence does not replace the hosted Intel check.
+
+The complete helper rerun passes with the corrected executable assertion (mac-ci-arm64-simulator-final.log). Syntax, formatting and whitespace checks also pass. Hosted all-four validation remains pending.
