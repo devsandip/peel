@@ -1,22 +1,24 @@
 # Synkies project journal
 
-Last refreshed: 2026-12-24 13:17 IST.
+Last refreshed: 2026-12-24 14:02 IST.
 
-Latest entry: [Verified refresh joins native rehearsal](entries/2026-12-24-1317-verified-refresh-native-rehearsal.md).
+Latest entry: [Native foundations merged; CI restored](entries/2026-12-24-1402-native-foundations-merged-ci-restored.md).
 
 Synkies is a fast sticky-note app with independent Mac notes, a searchable library, free independent Local storage and optional paid cloud-authoritative storage. It was called Peel until 28 October 2026.
 
 ## Where we are now
 
-I have an installed Local iPhone Dogfood app and existing Mac/browser development clients. Two synthetic phone recovery flows were confirmed before disconnecting; all phone-dependent work remains held. [Milestone3](https://github.com/devsandip/peel/milestone/3) is private connected iPhone/Mac dogfood. The installed phone and Mac libraries remain independent.
+I have an installed Local iPhone Dogfood app and existing Mac/browser development clients. Two synthetic phone recovery flows were confirmed before disconnecting; all phone-dependent work remains held. [Milestone3](https://github.com/devsandip/peel/milestone/3) is private connected iPhone/Mac dogfood. The installations still have independent Local libraries.
 
-I prepared scoped native caches, HTTP, verified volatile login, Apple browser presentation, account/workspace UI, callbacks and Keychain primitives in focused unmerged PRs. Expiry-safe offline ownership, shared token verification and now an owner-bound refresh exchange are implemented separately. The [latest entry](entries/2026-12-24-1317-verified-refresh-native-rehearsal.md) records the new local rehearsal:1,301 unit,141 browser, six phone-layout cases and an unsigned ARM64 Simulator archive pass. Secure persistence/restore/refresh orchestration, OS HTTP, configured default runtime, explicit tier transition, hosting/live/reconnect and actual connected acceptance remain.
+Main isde93de6 after CI267, native HTTP259 and verified volatile login264 merged with all four exact-source gates and tested-source/merge tree equality. GitHub/Project merge and issue closure evidence is verified. Actual-main CI is queued and unclaimed. Remaining native cache/browser/Keychain/UI/callback slices and new token276/OS HTTP277 still need their final-head gates and integration.
 
-Main is still f06853b. CI267 source38a4884 has three passing jobs; the final iPhone job remains in native prerequisite setup. Updated HTTP259/login264 runs and browser265 rollout are active. All final-head gates and focused review are required before dependency-order merge. Author review is not independent approval; earlier canceled/failed checks stay separate. The [progress report](../docs/reports/2026-12-24-native-cloud-progress.md) scopes the remaining AI-time estimate and its external limits.
+The [latest entry](entries/2026-12-24-1402-native-foundations-merged-ci-restored.md) records a combined unpublished rehearsal with1,335 unit,142 browser, six phone-layout,70 Mac/45 iPhone host cases, strict checks and unsigned packages. This is local integration evidence, with ignored fixtures and real network/phone acceptance separate. Persistent initial login/sign-out, original-nonce storage, restore/refresh, public runtime capability, explicit tier transition, hosting/live/reconnect and connected acceptance remain.
 
-Cloud is off. The prior one-shot Lake inspection is spent, with11 disabled regions unknown;51/30/31/243 remain blocked. Public documentation did not resolve the evidence gap. No new AWS/provider/profile/config access, phone action, deployment or spending occurred. Product scope stays in [PRD](../docs/PRD.md) and [SPEC](../docs/SPEC.md).
+Cloud is off. The previous one-shot Lake inspection is spent;11 disabled regions remain unknown and51/30/31/243 remain blocked. Public documentation confirms regional inventory and does not resolve absence. A sanitized technical-question draft is unsent. No new AWS/provider/profile/config access, phone action, deployment or spending occurred. Scope remains in [PRD](../docs/PRD.md) and [SPEC](../docs/SPEC.md); [dated report](../docs/reports/2026-12-24-native-cloud-progress.md).
 
 ## Recent entries
+
+- [2026-12-24 14:02 IST: Native foundations merged; CI restored](entries/2026-12-24-1402-native-foundations-merged-ci-restored.md)
 
 - [2026-12-24 13:17 IST: Verified refresh joins native rehearsal](entries/2026-12-24-1317-verified-refresh-native-rehearsal.md)
 

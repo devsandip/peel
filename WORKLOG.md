@@ -2713,3 +2713,22 @@
 
 **Decisions:**
 - Keychain CAS must durably commit rotated credentials before any future renewed session is published. No retry after ambiguous rotation.
+
+
+## 2026-12-24 — Merge CI, native HTTP and verified volatile login
+
+**Did:**
+- Merged267/bf75526,259/080e9bd and264/de93de6 after all four final-head source checks passed. Merge trees equal tested source trees, no-reply metadata and normal pushes verified. GitHub/Project states and primary fast-forwards confirmed;258/260 closed,266 stays open for rollout.
+- Built/published Apple URLSession transport354329e in277 and opened shared verification276. No default configuration or real provider/network/device request.
+- Final combined rehearsalf8cfda2 passes1,335 unit/101 files,142 browser, six phone-layout,70 Mac/45 iPhone host, strict checks, Mac packaging and unsigned Simulator. Two Mac/one iPhone opt-in fixtures remain ignored. Registration union preserves16 Cloud commands on both targets.
+- Updated51 with primary documentation showing Lake inventory is regional; drafted an unsent sanitized question. No evidence gap or readiness policy was bypassed.
+
+**State now:**
+- Main de93de6, actual-main CI51544192492 queued. Source gates are proven; separate main gates are not yet passed. Installed phone/default Mac remain Local and Cloud is off.
+- Browser265 is still in CI. Keychain271 receives the reviewed CI/RFC-UUID correction; other focused native slices remain unmerged. All phone work held and previous AWS allowance spent.
+
+**Next:**
+- Merge each remaining ready PR after focused review/dependencies/final-head gates; preserve fresh local merge validation for registration conflicts and actual-main evidence separately. Continue secure initial sign-in/sign-out before restore/refresh and runtime activation.
+
+**Decisions:**
+- Credential persistence and its sign-out fence must be acknowledged before publishing success; compiled transport is not managed/physical acceptance.

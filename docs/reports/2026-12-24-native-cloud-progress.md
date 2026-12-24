@@ -44,3 +44,9 @@ Allow roughly8–16 active AI hours for that first connected slice, plus hosted-
 ## Next
 
 Finish CI267's exact-head gates and merge it normally. Roll the change through the focused app stack, merge ready slices and keep GitHub/Project status honest. Complete persistent authentication and native runtime wiring in scoped PRs while the Cloud audit decision remains separate. Resume physical-phone work only when Sandip explicitly lifts the hold.
+
+## 2026-12-24 14:02 IST amendment
+
+CI267, native HTTP259 and volatile login264 are now merged into mainde93de6 after all four exact-source gates, with verified GitHub/Project state and source/merge tree equality. Actual-main CI51544192492 is queued, not passed.
+
+The Apple HTTP implementation is now source354329e/PR277, with its own host/frontend/unsigned Simulator validation; actual OS network/TLS/provider acceptance remains unrun. Shared verifier276 is also open. The latest combined local rehearsal passes1,335 unit,142 browser, six phone-layout,70 Mac/45 iPhone host and unsigned packages; ignored fixtures stay separate. Persistent login/sign-out, nonce storage, restore/refresh and configured runtime/tier activation remain. The installed phone/default Mac are still Local; Cloud audit/hosting and phone acceptance remain blocked or held. The earlier time range is rough active AI work after external blockers clear, not a delivery commitment.
