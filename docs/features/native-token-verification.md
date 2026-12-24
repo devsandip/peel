@@ -1,0 +1,12 @@
+# Shared native ID/access-token verification
+
+[Issue273](https://github.com/devsandip/peel/issues/273), current milestone3, supports SPEC Authentication and security, FR-04/05/13/14 and AC-08. It depends on login264/HTTP259. Parents244/245 remain open. This is one verification boundary, not a refresh exchange, persistence adapter, runtime or enabled Cloud feature.
+
+## Plan before code
+
+1. Extract the existing pinned Cognito verifier/JWKS logic from interactive native login into a shared function. Capture exact public pool/client/scope inputs and bounded ID/access strings; retain issuer/client/token-use/signature/RS256/iat/expiry/scope checks, matching verified subjects and fixed-issuer bounded/cookie-free JWKS I/O. Return only the minimal verified claims needed by callers, with fixed errors and cancellation after asynchronous work.
+2. Require an explicit policy. Interactive sign-in requires its fresh nonce. Refresh composition requires the original owner, refuses a different verified owner, and accepts an absent nonce; a present nonce requires a captured matching original nonce. It must not guess a nonce or trust an unverified token subject. The future persistent schema/composition must retain any required original nonce before using that policy.
+3. Keep browser state/PKCE/callback/token exchange and account lifetime in CloudNativeLogin. Preserve initial behavior and its current tests. The separate expiry fix remains separate. No automatic sign-in, refresh request, credential persistence, Local note I/O, tier change or provider/phone/AWS action.
+4. Test actual standard-library verification with synthetic signed pairs, original-owner and nonce mismatches, wrong signature/client/pool/scope/expiry, malformed bounds and cancellation. Run TypeScript, affected/full unit tests, frontend builds and an explicit browser-platform bundle. Existing browser/provider/physical acceptance stays separate and exact-head hosted checks remain required.
+
+[AWS refresh documentation](https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-the-refresh-token.html) describes fresh ID/access credentials and optional rotated refresh credentials. [OpenID Connect refresh-response validation](https://openid.net/specs/openid-connect-core-1_0.html#RefreshTokenResponse) preserves identity/client binding and treats nonce differently from the original interactive response. This slice applies established library checks and conservative policy validation; it introduces no cryptographic algorithm or hardness research.
