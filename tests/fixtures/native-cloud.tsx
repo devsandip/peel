@@ -123,6 +123,20 @@ window.nativeCloudFixture = {
     releaseBrowser = null;
     holdBrowser = false;
   },
+  downloadKind: () => prepared?.current()?.download.snapshot().kind,
+  expireCredentials: async () => {
+    const account = login.current();
+    if (!account) throw Error("Synthetic account required");
+    const now = Date.now;
+    Date.now = () => now() + 3600_000;
+    try {
+      await account.credential(new AbortController().signal);
+    } catch {
+      /* The fixture expects refusal, asserted by observable state in the UI test. */
+    } finally {
+      Date.now = now;
+    }
+  },
   signOut: login.signOut,
   destroy: async () => {
     releaseBrowser?.();
@@ -144,6 +158,8 @@ declare global {
       browserEntered: () => boolean;
       holdBrowser: () => void;
       releaseBrowser: () => void;
+      downloadKind: () => string | undefined;
+      expireCredentials: () => Promise<void>;
       signOut: () => void;
       destroy: () => Promise<void>;
     };

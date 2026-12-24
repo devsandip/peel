@@ -6,6 +6,7 @@ import {
   CloudNativeLogin,
   NATIVE_CALLBACKS,
 } from "../../apps/web/src/cloud-native-login";
+import { CloudDraftSession } from "../../apps/web/src/cloud-draft-session";
 import { CloudNativeWorkspaceSession } from "../../apps/web/src/cloud-native-workspace-session";
 import { SQLiteCloudStateStore } from "../../packages/cloud-protocol/src/store-sqlite";
 import { SQLiteCloudServerStore } from "../../packages/cloud-protocol/src/server-sqlite";
@@ -255,4 +256,65 @@ it("cancels uncooperative context reads and does not open a cache after a late r
     await Promise.resolve();
     expect(model.current()).toBeNull();
     expect(f.resolver).not.toHaveBeenCalled();
+  }));
+
+it("expired credentials preserve cached editing and Put away without dispatch, until explicit sign-out", async () =>
+  fixture(async (f) => {
+    const model = f.model(),
+      ready = await model.prepare();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 3600_000);
+    try {
+      await expect(
+        f.session.credential(new AbortController().signal),
+      ).rejects.toThrow();
+    } finally {
+      clock.mockRestore();
+    }
+    expect(f.login.snapshot()).toMatchObject({
+      kind: "sign-in-required",
+      ownerSubject: cloudScope.ownerSubject,
+    });
+    expect(model.current()).toBe(ready);
+    expect(model.signal.aborted).toBe(false);
+    const upload = ready.owners.create(ready.context);
+    upload.session.edit("Synthetic cached draft after credential expiry");
+    await upload.session.flush();
+    await upload.upload();
+    await upload.session.putAway();
+    ready.owners.putAway({
+      context: ready.context,
+      upload,
+      session: upload.session,
+    });
+    const noteId = upload.session.snapshot().noteId;
+    expect(upload.session.snapshot()).toMatchObject({
+      status: "Pending upload",
+      retained: true,
+    });
+    expect(
+      (
+        await new DurableCloudClient(ready.context.store, cloudScope).get(
+          noteId,
+        )
+      )?.current?.snapshot?.bodyMarkdown,
+    ).toBe("Synthetic cached draft after credential expiry");
+    const reopened = await CloudDraftSession.open(
+      ready.context.store,
+      cloudScope,
+      noteId,
+    );
+    expect(reopened.snapshot()).toMatchObject({
+      bodyMarkdown: "Synthetic cached draft after credential expiry",
+      status: "Pending upload",
+      retained: true,
+      canEdit: true,
+    });
+    expect(f.requests).toHaveLength(1);
+    expect(
+      (await f.remote.readAccount(cloudScope.ownerSubject))?.sequence,
+    ).toBe(0);
+    f.login.signOut();
+    expect(model.current()).toBeNull();
+    expect(model.signal.aborted).toBe(true);
+    expect(model.retained()).toBe(ready);
   }));
