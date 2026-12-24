@@ -1,3 +1,5 @@
+#[path = "../../../native/src-tauri/src/cloud_auth_browser.rs"]
+mod cloud_auth_browser;
 #[path = "../../../native/src-tauri/src/cloud_cache.rs"]
 mod cloud_cache;
 
@@ -157,6 +159,9 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            cloud_auth_browser::native_cloud_begin_authorize,
+            cloud_auth_browser::native_cloud_finish_authorize,
+            cloud_auth_browser::native_cloud_cancel_authorize,
             cloud_cache::read_cloud_draft,
             cloud_cache::commit_cloud_draft,
             retry_open_notes,
