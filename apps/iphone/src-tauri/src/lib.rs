@@ -1,3 +1,5 @@
+#[path = "../../../native/src-tauri/src/cloud_auth_browser.rs"]
+mod cloud_auth_browser;
 #[path = "../../../native/src-tauri/src/db.rs"]
 #[allow(dead_code)] // Reuse the full repository; desktop placement APIs are not used on iPhone.
 mod db;
@@ -148,6 +150,9 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            cloud_auth_browser::native_cloud_begin_authorize,
+            cloud_auth_browser::native_cloud_finish_authorize,
+            cloud_auth_browser::native_cloud_cancel_authorize,
             retry_open_notes,
             list_notes,
             get_note,
