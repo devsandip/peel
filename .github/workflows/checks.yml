@@ -64,7 +64,7 @@ jobs:
       - run: pnpm exec vitest run tests/unit/cloud-ledger-store.test.ts tests/unit/cloud-run-ledger.test.ts tests/unit/cloud-expected-inventory.test.ts tests/unit/cloud-source-observations.test.ts tests/unit/cloud-inspection-identity.test.ts tests/unit/cloud-stack-metadata.test.ts tests/unit/cloud-fixed-target-metadata.test.ts tests/unit/cloud-artifact-bucket-metadata.test.ts tests/unit/cloud-artifact-object-metadata.test.ts tests/unit/cloud-cognito-pool-collisions.test.ts tests/unit/cloud-cognito-domain-collisions.test.ts tests/unit/cloud-run-manifest.test.ts tests/unit/cloud-manifest-storage.test.ts tests/unit/cloud-historical-inventory.test.ts tests/unit/cloud-retained-stack-metadata.test.ts tests/unit/cloud-retained-fixed-targets.test.ts tests/unit/cloud-retained-artifact-bucket.test.ts tests/unit/cloud-retained-cognito-pools.test.ts tests/unit/cloud-retained-cognito-domain.test.ts tests/unit/cloud-run-plan-context.test.ts tests/unit/cloud-run-reservation-binding.test.ts tests/unit/cloud-run-context-storage.test.ts tests/unit/cloud-stack-create-intent.test.ts tests/unit/cloud-journal-genesis.test.ts tests/unit/cloud-journal-files.test.ts tests/unit/cloud-journal-storage.test.ts tests/unit/cloud-journal-sources.test.ts tests/unit/cloud-stack-create-request.test.ts tests/unit/cloud-preparation-session.test.ts tests/unit/cloud-initial-guard-facts.test.ts tests/unit/cloud-stack-create-query.test.ts tests/unit/cloud-journal-v2-catalog.test.ts tests/unit/cloud-journal-v2-storage.test.ts tests/unit/cloud-note-cache-view.test.ts tests/unit/cloud-draft-session.test.ts tests/unit/cloud-note-upload.test.ts tests/unit/cloud-cached-library.test.ts tests/unit/cloud-library-download.test.ts tests/unit/cloud-download-web-transport.test.ts tests/unit/cloud-mutation-web-transport.test.ts tests/unit/cloud-library-owners.test.ts tests/unit/cloud-library-context.test.ts tests/unit/cloud-web-sessions.test.ts tests/unit/cloud-library-context-web.test.ts tests/unit/cloud-browser-workspace-session.test.ts tests/unit/cloud-change-hints.test.ts tests/unit/cloud-hint-catchup.test.ts tests/unit/cloud-connection-tickets.test.ts tests/unit/cloud-connection-ticket-web.test.ts tests/unit/cloud-websocket-authorizer.test.ts tests/unit/cloud-connection-registry.test.ts tests/unit/cloud-conflict-resolution.test.ts
   native:
     runs-on: macos-26-intel
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -81,6 +81,21 @@ jobs:
           cache: pnpm
       - run: rustup toolchain install 1.99.1 --profile minimal --component rustfmt --component clippy
       - run: rustup default 1.99.1
+      - name: Identify Apple build cache
+        id: apple-cache
+        run: |
+          set -euo pipefail
+          echo "xcode=$(xcodebuild -version | shasum -a 256 | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Cache Rust build inputs and outputs
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            apps/native/src-tauri/target
+            !apps/native/src-tauri/target/**/incremental
+          key: cargo-${{ runner.os }}-${{ runner.arch }}-native-1.99.1-${{ steps.apple-cache.outputs.xcode }}-${{ hashFiles('apps/native/src-tauri/Cargo.lock') }}
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: cargo fmt --manifest-path apps/native/src-tauri/Cargo.toml --check
@@ -93,7 +108,7 @@ jobs:
         run: lipo -verify_arch arm64 apps/native/src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Synkies.app/Contents/MacOS/peel
   iphone-simulator:
     runs-on: macos-26-intel
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -108,8 +123,46 @@ jobs:
         with:
           node-version: '26'
           cache: pnpm
+      - name: Install pinned universal XcodeGen
+        run: |
+          set -euo pipefail
+          app_xcodegen_dir="$RUNNER_TEMP/synkies-xcodegen"
+          mkdir -p "$app_xcodegen_dir"
+          curl --fail --silent --show-error --location --connect-timeout 10 --max-time 60 --retry 2 https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip --output "$app_xcodegen_dir/xcodegen.zip"
+          printf '%s  %s\n' '85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b' "$app_xcodegen_dir/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$app_xcodegen_dir/xcodegen.zip" -d "$app_xcodegen_dir"
+          lipo -verify_arch x86_64 "$app_xcodegen_dir/xcodegen/bin/xcodegen"
+          test "$("$app_xcodegen_dir/xcodegen/bin/xcodegen" --version)" = 'Version: 2.49.1'
+          echo "$app_xcodegen_dir/xcodegen/bin" >> "$GITHUB_PATH"
+      - name: Prepare iPhone generation prerequisites
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_UPGRADE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
+        run: |
+          set -euo pipefail
+          brew install --formula libimobiledevice
+          brew list --versions libimobiledevice
+          command -v idevicesyslog
+          command -v pod
+          command -v xcodegen
       - run: rustup toolchain install 1.99.1 --profile minimal --component rustfmt --component clippy --target aarch64-apple-ios-sim
       - run: rustup default 1.99.1
+      - name: Identify Apple build cache
+        id: apple-cache
+        run: |
+          set -euo pipefail
+          echo "xcode=$(xcodebuild -version | shasum -a 256 | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Cache Rust build inputs and outputs
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            apps/iphone/src-tauri/target
+            !apps/iphone/src-tauri/target/**/incremental
+          key: cargo-${{ runner.os }}-${{ runner.arch }}-iphone-1.99.1-${{ steps.apple-cache.outputs.xcode }}-${{ hashFiles('apps/iphone/src-tauri/Cargo.lock') }}
       - run: rustup target add aarch64-apple-ios
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @peel/iphone build
