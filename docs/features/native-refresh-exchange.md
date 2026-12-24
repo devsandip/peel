@@ -1,0 +1,14 @@
+# Owner-bound native refresh exchange
+
+[Issue274](https://github.com/devsandip/peel/issues/274), current milestone3, supports SPEC Authentication and security, FR-04/05/13/14 and AC-08. Depends on the shared verifier273 and login264. Parents244/245 remain open. This slice supplies one exchange; secure persistence, automatic scheduling, restore and runtime/tier activation stay separate.
+
+## Plan before code
+
+1. Capture and validate exact public provider-origin/pool/client/scope configuration and the injected native Fetch boundary. One invocation accepts the original verified owner, bounded opaque refresh credential and optional original nonce. Do not discover a provider, accept a caller-supplied endpoint or infer identity from an unverified token.
+2. Make exactly one cookie-free HTTPS POST to the captured provider's /oauth2/token, with public client ID and refresh_token grant. Keep the existing bounded JSON engine, redirect refusal and a ten-second whole-operation deadline across exchange and JWKS verification. Cancellation refuses late results even when a fixture ignores its signal. Do not retry an ambiguous rotation.
+3. Require a successful Bearer response with bounded ID/access tokens. Verify through the existing established Cognito library and explicit original-owner/nonce refresh policy. Use the earlier verified token expiry, not an untrusted expires_in value. If a new refresh credential is present, validate it and return it; otherwise retain the supplied credential. Return only the minimal privileged credential result to the future secure-storage coordinator, never a UI status. Fixed errors expose no token/provider payload.
+4. Test synthetic real signed pairs, same/different owner, nonce policy, rotated/unchanged credentials, rejected/malformed/redirected/oversized replies, configuration/request capture, no retry and pre/mid/post-I/O cancellation including ignored aborts. Run TypeScript, full unit suite, affected browser verification and both frontend builds. No real provider, Keychain, notes, AWS/profile/config access or physical-phone action.
+
+[AWS token endpoint](https://docs.aws.amazon.com/cognito/latest/developerguide/token-endpoint.html) documents refresh grants and rotation. [OIDC refresh response validation](https://openid.net/specs/openid-connect-core-1_0.html#RefreshTokenResponse) defines owner/client continuity. This is established-library integration and functional verification; no cryptographic algorithm is introduced.
+
+The caller must compare its session/storage generation before using a result, commit a rotated credential with the existing Keychain revision fence before publishing a renewed session, preserve the original owner's pending drafts and handle interruption after provider rotation. This helper neither authenticates a new owner nor completes those persistence/restore guarantees. Default apps remain Local and Cloud stays off.
