@@ -2674,3 +2674,23 @@
 **Decisions:**
 - The first dogfood template reuses the existing secretless Cognito code client for exact native callbacks, avoiding a new resource that would require a versioned inventory migration. Existing historical fixtures and authority pins remain immutable.
 - Keychain storage is one platform boundary. Its passing synthetic Mac test does not establish real iPhone storage, refresh rotation or connected login. Signing in alone performs no Local note migration or Cloud activation.
+
+
+## 2026-12-24 — Native integration rehearsal and Intel Simulator CI correction
+
+**Did:**
+- Continued Sandip's approved JavaScript pnpm bootstrap; it succeeds on Intel. Preserved all gates with scoped caches, pinned generator and bounded45-minute packaging budgets.
+- Implemented expiry-safe offline ownership272 and shared verified-token boundary273; corrected Keychain UUID variant parity. No actual refresh/restore or OS HTTP binding yet.
+- Rehearsed the focused slices together:1,259 unit,140 browser, six phone-browser, Mac63/iPhone38 host cases, strict checks, both frontends and unsigned packages pass locally. Deterministic Cloud artifact, five templates and pinned Node24 isolated smoke pass with zero network attempts.
+- Published refreshed HTTP259/login264 heads for exact-source CI. No new PR merged.
+
+**State now:**
+- Main f06853b; CI source b88db0e has three passing jobs and an actual iPhone link failure. Explicit ARM64 Simulator selection and executable verification are under validation. The rehearsal branch is local only and never an integration PR.
+- Default apps remain Local; phone work held; previous AWS inspection spent and eleven disabled regions unknown. Cloud audit/hosting blockers remain.
+
+**Next:**
+- Finish scripts/build-iphone-simulator.mjs correction in CI267, obtain all four exact-head hosted passes, then merge with reviewed no-reply metadata and update GitHub/Project. Roll the correction through focused app PRs in bounded dependency-order waves; keep266 open until rollout.
+
+**Decisions:**
+- Expiry removes credential access without discarding the original owner's offline draft lifetime.
+- Local integration results supplement each source gate. They cannot replace hosted checks, independent review or connected/phone acceptance.

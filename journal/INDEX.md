@@ -1,22 +1,24 @@
 # Synkies project journal
 
-Last refreshed: 2026-12-23 22:25 IST.
+Last refreshed: 2026-12-24 13:00 IST.
 
-Latest entry: [Native login and wiring; CI blocked](entries/2026-12-23-2225-native-login-wiring-ci-blocked.md).
+Latest entry: [Native integration; CI architecture correction](entries/2026-12-24-1300-native-integration-ci-architecture.md).
 
 Synkies is a fast sticky-note app with independent Mac notes, a searchable library, free independent Local storage and optional paid cloud-authoritative storage. It was called Peel until 28 October 2026.
 
 ## Where we are now
 
-I have an installed native iPhone Local Dogfood app and the existing Mac/browser development clients. I confirmed two synthetic note-recovery flows before disconnecting the phone. Every phone-dependent action remains held. The [current milestone](https://github.com/devsandip/peel/milestone/3) is private connected iPhone/Mac dogfood, not public release.
+I have an installed Local iPhone Dogfood app and the existing Mac/browser development clients. Two synthetic phone recovery flows were confirmed before disconnecting. All phone-dependent work remains held. [Milestone3](https://github.com/devsandip/peel/milestone/3) is private connected iPhone/Mac dogfood, not public release.
 
-I prepared native cache/HTTP, verified login, Apple browser presentation, workspace/account UI, callback templates and scoped Keychain storage in focused unmerged PRs. The [latest entry](entries/2026-12-23-2225-native-login-wiring-ci-blocked.md) records their evidence and limits. Local workspace checks pass 1,213 unit, 138 browser and six phone-browser cases; the separate Keychain branch passes host checks, an unsigned Simulator archive and a synthetic real Mac Keychain fixture. Default app entrypoints remain Local, without configured Cloud runtime. Refresh/restore, OS HTTP binding, whole-library tier transition, hosting, live/reconnect and connected acceptance remain.
+I prepared native cache/HTTP, verified login, Apple browser, account/workspace UI, callback templates and Keychain storage in focused unmerged PRs. Expiry-safe offline ownership and a shared verified-token boundary are implemented separately. The [latest entry](entries/2026-12-24-1300-native-integration-ci-architecture.md) records a combined local rehearsal with1,259 unit,140 browser, six phone-browser cases, both native host suites and unsigned packages. This is integration evidence, not per-PR hosted acceptance. OS HTTP binding, persistent restore/refresh, configured default runtime, explicit library-tier transition, hosting and live/reconnect remain.
 
-Main remains f06853b. No new PR merged in this continuation. Hosted ARM64 capacity delayed complete gates; the Intel CI proposal then failed twice in pnpm bootstrap before tests. Issue266 is blocked pending a decision on a prepared third approach. Full exact-head checks and focused review remain required. Canceled, queued and previous-head jobs are not passes.
+Main remains f06853b. The approved JavaScript pnpm bootstrap works. CI source b88db0e has three passing jobs; its iPhone package fails because Xcode requests an extra Intel Simulator architecture. The explicit ARM64 correction is under local validation. Full exact-head checks and focused review remain required before each dependency-order merge. Canceled, queued, failed and previous-head jobs are not passes.
 
-Cloud is off and Local libraries remain independent. The approved one-shot inspection is spent: all17 enabled-region Lake pages were complete/empty, with identity checked before/after, but eleven disabled regions remain unknown. Issues51/30/31 still block hosting. No old worker or probe was revived, and no phone action, AWS write, deployment or spending occurred. Product scope remains in [PRD](../docs/PRD.md) and [SPEC](../docs/SPEC.md).
+Cloud is off and Local libraries remain independent. The one-shot Lake inspection is spent. Eleven disabled regions remain unknown;51/30/31 still block hosting. No AWS/provider/profile/config access, phone action, deployment or spending occurred in this continuation. Scope remains in [PRD](../docs/PRD.md) and [SPEC](../docs/SPEC.md).
 
 ## Recent entries
+
+- [2026-12-24 13:00 IST: Native integration; CI architecture correction](entries/2026-12-24-1300-native-integration-ci-architecture.md)
 
 - [2026-12-23 22:25 IST: Native login and wiring; CI blocked](entries/2026-12-23-2225-native-login-wiring-ci-blocked.md)
 
