@@ -17,15 +17,7 @@ export function syntheticJwks() {
       },
     },
   });
-  cache.addJwks(issuer + "/.well-known/jwks.json", {
-    keys: [
-      {
-        ...pair.publicKey.export({ format: "jwk" }),
-        kid: "synthetic-key",
-        use: "sig",
-      } as Jwk,
-    ],
-  });
+  cache.addJwks(issuer + "/.well-known/jwks.json", syntheticPublicJwks());
   return cache;
 }
 export function syntheticAccessToken(
@@ -55,4 +47,16 @@ export function syntheticAccessToken(
       "base64url",
     )
   );
+}
+
+export function syntheticPublicJwks() {
+  return {
+    keys: [
+      {
+        ...pair.publicKey.export({ format: "jwk" }),
+        kid: "synthetic-key",
+        use: "sig",
+      } as Jwk,
+    ],
+  };
 }
