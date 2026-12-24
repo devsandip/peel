@@ -1,8 +1,8 @@
 # Synkies project journal
 
-Last refreshed: 2026-12-24 15:06 IST.
+Last refreshed: 2026-12-24 15:37 IST.
 
-Latest entry: [Native HTTP and Keychain merged; runtime wired](entries/2026-12-24-1506-native-auth-runtime-progress.md).
+Latest entry: [Native runtime validated; CI and Cloud hold](entries/2026-12-24-1537-native-runtime-validation-ci-hold.md).
 
 Synkies is a fast sticky-note app with independent Mac notes, a searchable library, free independent Local storage and optional paid cloud-authoritative storage. It was called Peel until 28 October 2026.
 
@@ -12,11 +12,15 @@ I have an installed Local iPhone Dogfood app and existing Mac/browser developmen
 
 Main isfceb16f after CI267, HTTP259, login264, browser265, verifier276, native HTTP277 and Keychain271 merged. Every final source passed all four hosted gates. Combined merges preserve reviewed feature blobs or explicit registration unions and have separate full local validation. GitHub/Project evidence is verified; actual-main checks remain pending and unclaimed.
 
-The [latest entry](entries/2026-12-24-1506-native-auth-runtime-progress.md) records persistence281 and cold restore283, with verified credentials and acknowledged revisions before account publication. Runtime284 now connects the optional account UI to one bundled public configuration profile and profile-bound storage. It passes1,405 unit/151 browser and focused native checks; phone-fixture/package validation is still finishing. Installed/default builds remain independent Local libraries. Whole-library activation, warm refresh, hosting/live/reconnect and connected acceptance remain.
+The [latest entry](entries/2026-12-24-1537-native-runtime-validation-ci-hold.md) records completed local runtime284 validation and PR285:1,405 unit,151 browser, seven phone-layout,76 Mac/51 iPhone host cases, strict checks, Mac packaging, unsigned Simulator and production Chrome offline-shell checks. Opt-in fixtures and real provider/physical acceptance remain separate. Persistence281 and restore283 are also built and locally validated. Source native CI is still queued/running, and actual-main proof is unclaimed. A tested workspace269 merge candidate waits for its final source gates.
+
+Installed/default builds remain independent Local libraries. Whole-library activation, native Cloud editor/floating-note integration, warm refresh, hosting/live/reconnect and connected acceptance remain.
 
 Cloud is off. The previous one-shot Lake inspection is spent;11 disabled regions remain unknown and51/30/31/243 remain blocked. Public documentation confirms regional inventory and does not resolve absence. A sanitized technical-question draft is unsent. No new AWS/provider/profile/config access, phone action, deployment or spending occurred. Scope remains in [PRD](../docs/PRD.md) and [SPEC](../docs/SPEC.md); [dated report](../docs/reports/2026-12-24-native-cloud-progress.md).
 
 ## Recent entries
+
+- [2026-12-24 15:37 IST: Native runtime validated; CI and Cloud hold](entries/2026-12-24-1537-native-runtime-validation-ci-hold.md)
 
 - [2026-12-24 15:06 IST: Native HTTP and Keychain merged; runtime wired](entries/2026-12-24-1506-native-auth-runtime-progress.md)
 
@@ -35,20 +39,6 @@ Cloud is off. The previous one-shot Lake inspection is spent;11 disabled regions
 - [2026-10-30 18:42 IST: Three agents close conflict recovery](entries/2026-10-30-1842-three-agents-close-conflict-recovery.md)
 
 - [2026-10-30 14:24 IST: Original connections retain their scope](entries/2026-10-30-1424-original-connections-retain-their-scope.md)
-
-- [2026-10-30 08:03 IST: A scoped connect attempt consumes one original-session ticket](entries/2026-10-30-0803-scoped-connect-admission.md)
-
-- [2026-10-30 07:36 IST: Ticket HTTP verified; scoped connection admission planned](entries/2026-10-30-0736-verified-ticket-http-connect-plan.md)
-
-- [2026-10-30 06:43 IST: A captured HTTP request issues one fresh Cloud ticket](entries/2026-10-30-0643-captured-ticket-http-issuance.md)
-
-- [2026-10-30 06:26 IST: One-use tickets verified; HTTP issuance planned](entries/2026-10-30-0626-verified-tickets-http-plan.md)
-
-- [2026-10-30 05:58 IST: Tickets bind a single Cloud connection attempt](entries/2026-10-30-0558-single-use-connection-tickets.md)
-
-- [2026-10-30 05:43 IST: Bounded hint catch-up verified; connection tickets planned](entries/2026-10-30-0543-verified-hint-catchup-ticket-plan.md)
-
-- [2026-10-30 05:18 IST: Hints drive one bounded durable catch-up pass](entries/2026-10-30-0518-bounded-hint-catchup.md)
 
 ## Weekly summaries
 

@@ -2769,3 +2769,22 @@
 
 **Decisions:**
 - Old public-profile and unscoped Cloud experiment storage stays untouched; a new profile does not imply erasure or automatic adoption.
+
+
+## 2026-12-24 — Complete native runtime validation and record integration holds
+
+**Did:**
+- Published runtime561171a as PR285 after1405 unit/151 browser/seven phone-layout,76 Mac/51 iPhone host, strict checks, both frontends, Mac package, unsigned Simulator and11 production Chrome offline checks. Two Mac/one iPhone opt-in fixtures remain ignored.
+- Validated workspace269's exact combined candidate on mainfceb16f:1276 unit/140 browser/six phone-layout/types/frontends. Left it staged pending all four source gates.
+- Confirmed main has no native Rust caches yet and sibling-PR cache isolation prevents source runs from seeding it. No duplicate merged-source active runs were found or canceled;266 remains open.
+- Prepared a more specific unsent AWS shadow-store visibility question and updated51. Verified247 is Blocked while phone/hosting acceptance is held.
+
+**State now:**
+- Mainfceb16f, seven foundation PRs merged.281/283/285 and the remaining cache/workspace/callback/doc slices await hosted native gates/dependencies. No actual-main proof or connected app is claimed.
+- Installed phone/default apps Local, Cloud off, phone held, prior AWS allowance spent and11 disabled regions unknown.
+
+**Next:**
+- Check run51551225250, then use scratch/iphone-dogfood/finalize-workspace-merge.py only after live source/main/review assertions pass. Continue dependency-order merges,250's separate actual-main gate and266 rollout evidence. Cloud requires authoritative evidence from the unsent shadow-coverage question; never query disabled endpoints or reuse the spent lease.
+
+**Decisions:**
+- Retain all hosted gates; local success cannot turn a queued source check into a pass.
