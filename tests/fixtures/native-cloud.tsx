@@ -3,6 +3,9 @@ import "../../apps/web/src/styles.css";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { deleteDB } from "idb";
+import { NativeAccountBoundary } from "../../apps/web/src/native-account-boundary";
+import { loadNativeAccountRuntime } from "../../apps/web/src/native-account-runtime";
+import type { NativeCloudInvoke } from "../../packages/storage/src/native-cloud";
 import {
   CloudNativeLogin,
   NATIVE_CALLBACKS,
@@ -33,6 +36,8 @@ if (
 )
   throw Error("Owned native Cloud fixture required");
 const persistent = new URL(location.href).searchParams.get("restore") === "1";
+const nativeRuntime =
+  new URL(location.href).searchParams.get("runtime") === "1";
 const originalNonce = "n".repeat(43);
 let storedCredential: NativeCredentialRecord | null = {
   version: 1,
@@ -43,6 +48,7 @@ let storedCredential: NativeCredentialRecord | null = {
   refreshToken: "r",
   originalNonce,
 };
+if (nativeRuntime && !persistent) storedCredential = null;
 let heldActive = false,
   releaseActive: (() => void) | null = null;
 const store = {
@@ -184,9 +190,141 @@ function Harness() {
     </>
   );
 }
+const runtimeCommands: string[] = [];
+const capabilityMode = new URL(location.href).searchParams.get("cap");
+let runtimeDisposals = 0;
+let metadataHeld = false,
+  releaseMetadata: (() => void) | null = null,
+  unmountRuntime = () => {};
+const httpRequests = new Map<
+  string,
+  {
+    url: string;
+    method: string;
+    headers: Record<string, string>;
+    body: string | null;
+  }
+>();
+const authorizeRequests = new Map<string, URL>();
+const runtimeCall: NativeCloudInvoke = async <T,>(
+  command: string,
+  args: any,
+): Promise<T> => {
+  runtimeCommands.push(command);
+  if (command === "native_cloud_capability") {
+    if (capabilityMode === "held" || capabilityMode === "late-runtime") {
+      metadataHeld = true;
+      await new Promise<void>((done) => {
+        releaseMetadata = done;
+      });
+      metadataHeld = false;
+    }
+    if (capabilityMode === "absent") return null as T;
+    if (capabilityMode === "error")
+      throw Error("Synthetic private capability diagnostic");
+    return {
+      version: 1,
+      profileId: "p".repeat(43),
+      providerOrigin: "https://synthetic-login.example",
+      apiOrigin: "https://synthetic-api.example",
+      userPoolId: "us-east-1_Synthetic",
+      clientId: "syntheticNative",
+      callbackUri: NATIVE_CALLBACKS[0],
+      requiredScope: "peel/sync",
+    } as T;
+  }
+  if (command === "native_cloud_credential_read")
+    return (await store.read()) as T;
+  if (command === "native_cloud_credential_write")
+    return (await store.write(args.expectedRevision, args.record)) as T;
+  if (command === "native_cloud_begin_authorize") {
+    const url = new URL(args.url);
+    authorizeRequests.set(args.requestId, url);
+    nonce = url.searchParams.get("nonce")!;
+    browserEntered = true;
+    return null as T;
+  }
+  if (command === "native_cloud_finish_authorize") {
+    if (holdBrowser)
+      await new Promise<void>((done) => {
+        releaseBrowser = done;
+      });
+    const url = authorizeRequests.get(args.requestId)!;
+    return `${url.searchParams.get("redirect_uri")}?state=${url.searchParams.get("state")}&code=synthetic` as T;
+  }
+  if (
+    command === "native_cloud_cancel_authorize" ||
+    command === "native_cloud_cancel_http"
+  )
+    return null as T;
+  if (command === "native_cloud_begin_http") {
+    httpRequests.set(args.requestId, args.request);
+    return null as T;
+  }
+  if (command === "native_cloud_finish_http") {
+    const request = httpRequests.get(args.requestId)!;
+    const response = await fetcher(request.url, {
+      method: request.method,
+      headers: request.headers,
+      ...(request.body === null ? {} : { body: request.body }),
+    });
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    return {
+      url: request.url,
+      status: response.status,
+      contentType: response.headers.get("content-type"),
+      contentLength: null,
+      bodyBase64: btoa(String.fromCharCode(...bytes)),
+    } as T;
+  }
+  throw Error("Synthetic unexpected runtime IPC");
+};
+const runtimeLoad = async (signal: AbortSignal) => {
+  const runtime = await loadNativeAccountRuntime(
+    capabilityMode === "late-runtime" ? new AbortController().signal : signal,
+    runtimeCall,
+  );
+  return runtime
+    ? {
+        ...runtime,
+        dispose: () => {
+          runtimeDisposals++;
+          runtime.dispose();
+        },
+      }
+    : null;
+};
+function RuntimeHarness() {
+  const [mounted, setMounted] = useState(true),
+    [count, setCount] = useState(0);
+  unmountRuntime = () => setMounted(false);
+  return mounted ? (
+    <NativeAccountBoundary load={runtimeLoad}>
+      {(cloudAccount) => (
+        <>
+          <button onClick={() => setCount((n) => n + 1)}>
+            Local fixture action
+          </button>
+          <p>Local fixture count: {count}</p>
+          {cloudAccount && <NativeCloudAccount {...cloudAccount} />}
+        </>
+      )}
+    </NativeAccountBoundary>
+  ) : (
+    <p>Runtime fixture removed</p>
+  );
+}
 const root = createRoot(document.getElementById("fixture")!);
-root.render(<Harness />);
+root.render(nativeRuntime ? <RuntimeHarness /> : <Harness />);
 window.nativeCloudFixture = {
+  runtimeCommands: () => [...runtimeCommands],
+  runtimeDisposals: () => runtimeDisposals,
+  metadataHeld: () => metadataHeld,
+  releaseMetadata: () => {
+    releaseMetadata?.();
+    releaseMetadata = null;
+  },
+  unmountRuntime: () => unmountRuntime(),
   browserEntered: () => browserEntered,
   holdBrowser: () => {
     browserEntered = false;
@@ -241,6 +379,7 @@ window.nativeCloudFixture = {
     releaseBrowser?.();
     releaseSignOut?.();
     releaseActive?.();
+    releaseMetadata?.();
     root.unmount();
     if (login instanceof CloudNativePersistentLogin) login.dispose();
     else login.signOut();
@@ -257,6 +396,11 @@ declare global {
   interface Window {
     syntheticNativeTokens: (nonce: string) => Promise<unknown>;
     nativeCloudFixture: {
+      runtimeCommands: () => string[];
+      runtimeDisposals: () => number;
+      metadataHeld: () => boolean;
+      releaseMetadata: () => void;
+      unmountRuntime: () => void;
       browserEntered: () => boolean;
       holdBrowser: () => void;
       releaseBrowser: () => void;

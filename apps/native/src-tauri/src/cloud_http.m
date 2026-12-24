@@ -1,6 +1,24 @@
 #import <Foundation/Foundation.h>
 #import <dispatch/dispatch.h>
+#import <CommonCrypto/CommonDigest.h>
 #include <stdint.h>
+#include <string.h>
+// Public configuration namespace only. No credential or note material is accepted here.
+int32_t synkies_public_profile(const uint8_t *input, size_t length, char *output, size_t capacity) {
+    if (input == NULL || output == NULL || length == 0 || length > 16384 || capacity < 44) return 0;
+    @autoreleasepool {
+        @try {
+            unsigned char digest[CC_SHA256_DIGEST_LENGTH];
+            if (CC_SHA256(input, (CC_LONG)length, digest) == NULL) return 0;
+            NSString *encoded = [[NSData dataWithBytes:digest length:sizeof(digest)] base64EncodedStringWithOptions:0];
+            encoded = [[[encoded stringByReplacingOccurrencesOfString:@"+" withString:@"-"] stringByReplacingOccurrencesOfString:@"/" withString:@"_"] stringByReplacingOccurrencesOfString:@"=" withString:@""];
+            const char *text = encoded.UTF8String;
+            if (text == NULL || strlen(text) != 43) return 0;
+            memcpy(output, text, 44);
+            return 1;
+        } @catch (__unused NSException *exception) { return 0; }
+    }
+}
 typedef void (*SynkiesHttpReply)(uint64_t, const char *);
 static const NSUInteger bodyLimit = 640 * 1024;
 @interface SynkiesHttpTask : NSObject <NSURLSessionDataDelegate, NSURLSessionTaskDelegate>

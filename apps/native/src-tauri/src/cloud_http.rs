@@ -16,6 +16,18 @@ const MAX_REQUEST: usize = 2 * 1024 * 1024;
 const MAX_RESPONSE: usize = 640 * 1024;
 const MAX_REPLY: usize = 900 * 1024;
 type Result<T> = std::result::Result<T, String>;
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PublicCapability {
+    version: u8,
+    profile_id: String,
+    provider_origin: String,
+    user_pool_id: String,
+    client_id: String,
+    api_origin: String,
+    callback_uri: String,
+    required_scope: String,
+}
 #[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Config {
@@ -95,6 +107,67 @@ impl Config {
         }
         Ok(c)
     }
+}
+fn capability(config: &tauri::Config) -> Result<Option<PublicCapability>> {
+    let Some(value) = config.plugins.0.get("synkiesCloudHTTP") else {
+        return Ok(None);
+    };
+    let c = Config::checked(value.clone())?;
+    let callback_uri = callback(&config.identifier)?;
+    let required_scope = "peel/sync";
+    let encoded = serde_json::to_vec(&(
+        1,
+        &config.identifier,
+        &c.provider_origin,
+        &c.user_pool_id,
+        &c.client_id,
+        &c.api_origin,
+        required_scope,
+        &callback_uri,
+    ))
+    .map_err(|_| FAILURE)?;
+    let mut output = [0u8; 44];
+    let result = unsafe {
+        synkies_public_profile(
+            encoded.as_ptr(),
+            encoded.len(),
+            output.as_mut_ptr().cast::<c_char>(),
+            output.len(),
+        )
+    };
+    if result != 1 || output[43] != 0 {
+        return Err(FAILURE.into());
+    }
+    // The bridge writes exactly43 ASCII bytes followed by NUL into this caller-owned buffer.
+    let profile_id = std::str::from_utf8(&output[..43])
+        .map_err(|_| FAILURE)?
+        .to_owned();
+    if !base64url(&profile_id) {
+        return Err(FAILURE.into());
+    }
+    Ok(Some(PublicCapability {
+        version: 1,
+        profile_id,
+        provider_origin: c.provider_origin,
+        user_pool_id: c.user_pool_id,
+        client_id: c.client_id,
+        api_origin: c.api_origin,
+        callback_uri,
+        required_scope: required_scope.into(),
+    }))
+}
+pub fn cloud_cache_path(
+    base: &std::path::Path,
+    config: &tauri::Config,
+) -> Result<std::path::PathBuf> {
+    let value = capability(config)
+        .map_err(|_| "Native Cloud storage is unavailable.".to_string())?
+        .ok_or_else(|| "Native Cloud storage is unavailable.".to_string())?;
+    Ok(base.join(format!("cloud-cache-{}.sqlite3", value.profile_id)))
+}
+#[tauri::command]
+pub fn native_cloud_capability(app: tauri::AppHandle) -> Result<Option<PublicCapability>> {
+    capability(app.config())
 }
 fn validate(c: &Config, r: &Request, identifier: &str) -> Result<()> {
     let url = Url::parse(&r.url).map_err(|_| FAILURE)?;
@@ -349,6 +422,12 @@ fn broker() -> &'static Mutex<Broker> {
     BROKER.get_or_init(|| Mutex::new(Broker::default()))
 }
 extern "C" {
+    fn synkies_public_profile(
+        input: *const u8,
+        length: usize,
+        output: *mut c_char,
+        capacity: usize,
+    ) -> i32;
     fn synkies_http_start(
         generation: u64,
         request: *const c_char,
@@ -696,5 +775,88 @@ mod tests {
             .is_ok());
         b.reply(generation, Some(&response(&target)));
         assert!(b.pending.is_empty());
+    }
+    fn app_config(identifier: &str) -> tauri::Config {
+        let mut c = tauri::Config {
+            identifier: identifier.into(),
+            ..Default::default()
+        };
+        c.plugins.0.insert("synkiesCloudHTTP".into(), serde_json::json!({"providerOrigin":"https://login.synthetic.invalid","apiOrigin":"https://api.synthetic.invalid","userPoolId":"us-east-1_synthetic","clientId":"syntheticclient"}));
+        c
+    }
+    #[test]
+    fn public_profile_matches_versioned_reference_vectors() {
+        for (identifier, expected) in [
+            (
+                "com.peelnotes.desktop",
+                "tU3dXzy7NhkFT0oTpbp8rp8QTawTq032R2Rwo0ghs6U",
+            ),
+            (
+                "app.synkies.iphone",
+                "VQ12wCcXHvlOcRML5u4SSOzeLLPkO0uGTe4pZnSqCb0",
+            ),
+            (
+                "app.synkies.iphone.dogfood",
+                "21loVf-LLCpV6x_ZNV33eNPYT6eQ6rb8h0y4TaXcY6c",
+            ),
+        ] {
+            let c = app_config(identifier);
+            let value = capability(&c).unwrap().unwrap();
+            assert_eq!(value.version, 1);
+            assert_eq!(value.profile_id, expected);
+            assert_eq!(value.callback_uri, format!("{identifier}:/auth/callback"));
+            assert_eq!(value.required_scope, "peel/sync");
+            let encoded = serde_json::to_value(value).unwrap();
+            assert_eq!(encoded.as_object().unwrap().len(), 8);
+        }
+    }
+    #[test]
+    fn missing_capability_and_invalid_policy_do_not_grant_a_profile() {
+        let mut c = tauri::Config::default();
+        assert!(capability(&c).unwrap().is_none());
+        assert!(cloud_cache_path(std::path::Path::new("/synthetic"), &c).is_err());
+        c = app_config("foreign.application");
+        assert!(capability(&c).is_err());
+        c = app_config("app.synkies.iphone");
+        c.plugins.0.get_mut("synkiesCloudHTTP").unwrap()["extra"] = true.into();
+        assert!(capability(&c).is_err());
+    }
+    #[test]
+    fn profile_path_keeps_legacy_cloud_and_local_files_untouched() {
+        let folder = tempfile::tempdir().unwrap();
+        let legacy = folder.path().join("cloud-cache.sqlite3");
+        let local = folder.path().join("notes.sqlite3");
+        std::fs::write(&legacy, b"synthetic legacy fixture").unwrap();
+        std::fs::write(&local, b"synthetic Local fixture").unwrap();
+        let c = app_config("app.synkies.iphone");
+        let path = cloud_cache_path(folder.path(), &c).unwrap();
+        assert_eq!(
+            path.file_name().unwrap(),
+            "cloud-cache-VQ12wCcXHvlOcRML5u4SSOzeLLPkO0uGTe4pZnSqCb0.sqlite3"
+        );
+        assert!(!path.exists());
+        assert_eq!(std::fs::read(legacy).unwrap(), b"synthetic legacy fixture");
+        assert_eq!(std::fs::read(local).unwrap(), b"synthetic Local fixture");
+    }
+    #[test]
+    fn public_profile_bridge_refuses_invalid_buffer_bounds() {
+        let mut output = [0u8; 44];
+        assert_eq!(
+            unsafe {
+                synkies_public_profile(
+                    std::ptr::null(),
+                    1,
+                    output.as_mut_ptr().cast::<c_char>(),
+                    output.len(),
+                )
+            },
+            0
+        );
+        assert_eq!(
+            unsafe {
+                synkies_public_profile(b"x".as_ptr(), 1, output.as_mut_ptr().cast::<c_char>(), 43)
+            },
+            0
+        );
     }
 }

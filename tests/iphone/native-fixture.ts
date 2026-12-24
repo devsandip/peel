@@ -17,6 +17,7 @@ export function installPhoneFixture() {
   Reflect.set(window, "__TAURI_INTERNALS__", {
     async invoke(command: string, args: Record<string, unknown> = {}) {
       state.calls.push(command);
+      if (command === "native_cloud_capability") return null;
       if (command === "maintenance" || command === "retry_open_notes") return;
       if (command === "list_notes") {
         if (state.failLists)
