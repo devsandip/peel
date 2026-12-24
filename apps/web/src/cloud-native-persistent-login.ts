@@ -107,6 +107,10 @@ export class CloudNativePersistentLogin implements NativeAccountController {
     return result;
   }
   private async cleanCandidates(candidates: readonly Hint[]) {
+    // Let the explicit logout fence win before this attempt's best-effort cleanup.
+    // Otherwise both can race on the same revision and unnecessarily refuse logout.
+    const logout = this.logoutTask;
+    if (logout) await logout.catch(() => {});
     // No absent insert, deletion or read-following retry. Only this attempt's revisions.
     for (const hint of [...candidates].reverse()) {
       try {
