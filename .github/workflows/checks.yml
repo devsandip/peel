@@ -63,11 +63,18 @@ jobs:
       - run: node --input-type=module -e "await import('./infra/cloud/inspection-identity.ts'); await import('./infra/cloud/stack-metadata.ts'); await import('./infra/cloud/fixed-target-metadata.ts'); await import('./infra/cloud/artifact-bucket-metadata.ts'); await import('./infra/cloud/artifact-object-metadata.ts'); await import('./infra/cloud/cognito-pool-collisions.ts'); await import('./infra/cloud/cognito-domain-collisions.ts'); await import('./infra/cloud/run-manifest.ts'); await import('./infra/cloud/manifest-storage.ts'); await import('./infra/cloud/historical-inventory.ts'); await import('./infra/cloud/run-plan-context.ts'); await import('./infra/cloud/run-reservation-binding.ts'); await import('./infra/cloud/run-context-storage.ts'); await import('./infra/cloud/stack-create-intent.ts'); await import('./infra/cloud/journal-genesis.ts'); await import('./infra/cloud/journal-files.ts'); await import('./infra/cloud/journal-storage.ts'); await import('./infra/cloud/journal-sources.ts'); await import('./infra/cloud/stack-create-request.ts'); await import('./infra/cloud/preparation-session.ts'); await import('./infra/cloud/initial-guard-facts.ts'); await import('./infra/cloud/stack-create-response.ts'); await import('./infra/cloud/journal-v2-catalog.ts'); await import('./infra/cloud/journal-v2-storage.ts')"
       - run: pnpm exec vitest run tests/unit/cloud-ledger-store.test.ts tests/unit/cloud-run-ledger.test.ts tests/unit/cloud-expected-inventory.test.ts tests/unit/cloud-source-observations.test.ts tests/unit/cloud-inspection-identity.test.ts tests/unit/cloud-stack-metadata.test.ts tests/unit/cloud-fixed-target-metadata.test.ts tests/unit/cloud-artifact-bucket-metadata.test.ts tests/unit/cloud-artifact-object-metadata.test.ts tests/unit/cloud-cognito-pool-collisions.test.ts tests/unit/cloud-cognito-domain-collisions.test.ts tests/unit/cloud-run-manifest.test.ts tests/unit/cloud-manifest-storage.test.ts tests/unit/cloud-historical-inventory.test.ts tests/unit/cloud-retained-stack-metadata.test.ts tests/unit/cloud-retained-fixed-targets.test.ts tests/unit/cloud-retained-artifact-bucket.test.ts tests/unit/cloud-retained-cognito-pools.test.ts tests/unit/cloud-retained-cognito-domain.test.ts tests/unit/cloud-run-plan-context.test.ts tests/unit/cloud-run-reservation-binding.test.ts tests/unit/cloud-run-context-storage.test.ts tests/unit/cloud-stack-create-intent.test.ts tests/unit/cloud-journal-genesis.test.ts tests/unit/cloud-journal-files.test.ts tests/unit/cloud-journal-storage.test.ts tests/unit/cloud-journal-sources.test.ts tests/unit/cloud-stack-create-request.test.ts tests/unit/cloud-preparation-session.test.ts tests/unit/cloud-initial-guard-facts.test.ts tests/unit/cloud-stack-create-query.test.ts tests/unit/cloud-journal-v2-catalog.test.ts tests/unit/cloud-journal-v2-storage.test.ts tests/unit/cloud-note-cache-view.test.ts tests/unit/cloud-draft-session.test.ts tests/unit/cloud-note-upload.test.ts tests/unit/cloud-cached-library.test.ts tests/unit/cloud-library-download.test.ts tests/unit/cloud-download-web-transport.test.ts tests/unit/cloud-mutation-web-transport.test.ts tests/unit/cloud-library-owners.test.ts tests/unit/cloud-library-context.test.ts tests/unit/cloud-web-sessions.test.ts tests/unit/cloud-library-context-web.test.ts tests/unit/cloud-browser-workspace-session.test.ts tests/unit/cloud-change-hints.test.ts tests/unit/cloud-hint-catchup.test.ts tests/unit/cloud-connection-tickets.test.ts tests/unit/cloud-connection-ticket-web.test.ts tests/unit/cloud-websocket-authorizer.test.ts tests/unit/cloud-connection-registry.test.ts tests/unit/cloud-conflict-resolution.test.ts
   native:
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/action-setup@d9184bf108216479bc5a137cc391f4d7b14c870b # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26'
+      - name: Install pinned JavaScript pnpm on Intel macOS
+        run: |
+          npm install --prefix "$RUNNER_TEMP/synkies-pnpm" --ignore-scripts --no-audit --no-fund pnpm@11.0.8
+          echo "$RUNNER_TEMP/synkies-pnpm/node_modules/.bin" >> "$GITHUB_PATH"
+          test "$("$RUNNER_TEMP/synkies-pnpm/node_modules/.bin/pnpm" --version)" = '11.0.8'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '26'
@@ -80,12 +87,23 @@ jobs:
       - run: cargo clippy --locked --manifest-path apps/native/src-tauri/Cargo.toml --all-targets -- -D warnings
       - run: cargo test --locked --manifest-path apps/native/src-tauri/Cargo.toml
       - run: pnpm mac:build
+      - run: rustup target add aarch64-apple-darwin
+      - run: pnpm mac:build --target aarch64-apple-darwin
+      - name: Verify ARM64 Mac package
+        run: lipo -verify_arch arm64 apps/native/src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Synkies.app/Contents/MacOS/peel
   iphone-simulator:
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/action-setup@d9184bf108216479bc5a137cc391f4d7b14c870b # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26'
+      - name: Install pinned JavaScript pnpm on Intel macOS
+        run: |
+          npm install --prefix "$RUNNER_TEMP/synkies-pnpm" --ignore-scripts --no-audit --no-fund pnpm@11.0.8
+          echo "$RUNNER_TEMP/synkies-pnpm/node_modules/.bin" >> "$GITHUB_PATH"
+          test "$("$RUNNER_TEMP/synkies-pnpm/node_modules/.bin/pnpm" --version)" = '11.0.8'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '26'
