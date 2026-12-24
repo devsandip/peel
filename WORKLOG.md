@@ -2788,3 +2788,23 @@
 
 **Decisions:**
 - Retain all hosted gates; local success cannot turn a queued source check into a pass.
+
+## 2026-12-24 — Diagnose native CI timeout and prepare current-main cache merge
+
+**Did:**
+- Preserved persistence281's hosted45-minute timeout evidence: preceding native/Simulator/device-archive steps passed, but the mandatory final Simulator rebuild was canceled. Stopped the remaining doomed run and marked278/281 Blocked.
+- Opened286/PR287 at c349ebd after pre-code plan fbda834. Changed only both native job limits45 to60; exact whole-file comparison, YAML, whitespace, no-reply identity and focused secret checks pass. Its four hosted gates are pending.
+- Prepared cache251's exact candidate against mainfceb16f. Two module unions preserve all11 Cloud commands and existing browser/HTTP/Keychain build inputs; all other feature blobs match171d42f.
+- Validated1275 unit/137 browser/six phone-layout,56 Mac/31 iPhone host, strict checks, both frontends and Mac packaging on that candidate. Two Mac/one iPhone opt-in fixtures ignored; unsigned Simulator compilation is running at15:48.
+
+**State now:**
+- Mainfceb16f, no additional merge claimed. Cache251 and workspace269 remain staged; all hosted gates and main/base invariants must pass before normal merge.250 remains open until actual-main evidence.
+- Cloud off, earlier AWS approval spent, shadow-coverage question unsent, physical-phone work held. No new AWS/provider/private configuration, deployment or phone operation.
+
+**Next:**
+- Collect local command23925/cache-current-merge-checks.log; freeze its complete proof only on exit0. Check current source gates. Use prepared finalizers only for live passing exact sources and unchanged bases; process287 rollout and250/266 actual-main evidence separately.
+
+**Decisions:**
+- Keep every test/build assertion and test deadline; allow a bounded additional15 minutes for cold native job execution. Canceled/timed-out checks remain non-passing.
+
+**15:49 follow-up:** Cache251's complete unsigned ARM64 Simulator build passes and local command23925 exits0. Frozen combined proofaa302717 records1275 unit/137 browser/six phone-layout,56 Mac/31 iPhone host, strict checks, both frontends, Mac packaging and unsigned Simulator. Staged secret scan passes. Neither source CI nor an actual-main pass is implied.
