@@ -2694,3 +2694,22 @@
 **Decisions:**
 - Expiry removes credential access without discarding the original owner's offline draft lifetime.
 - Local integration results supplement each source gate. They cannot replace hosted checks, independent review or connected/phone acceptance.
+
+
+## 2026-12-24 — Verify owner-bound refresh and combined native integration
+
+**Did:**
+- Built/published refresh boundary352e4e3 under274 after pre-codee557288. One bounded grant, original-owner verification, rotation handling and cancellation; no automatic refresh or persistence.
+- Passed final1,269 unit cases/94 files (42 new), two browser Web Crypto cases, TypeScript/format, both frontends and54.7KB browser bundle. Corrected a wrong browser-test selector and incomplete expiry-fixture edit before final green checks; no production weakening.
+- Combined rehearsal7ea746d passes1,301 unit/100 files,141 browser, six phone-layout and a fresh unsigned ARM64 Simulator archive. Earlier native host/Cloud evidence remains separately scoped to unchanged inputs.
+- Published CI/helper correction to HTTP259/login264/browser265 and prepared guarded normal merges for259/264. Saved docs/reports/2026-12-24-native-cloud-progress.md with usable/remaining scope and rough AI estimates.
+
+**State now:**
+- Main f06853b, no new merges. CI267 source38a4884 has three passes and the iPhone prerequisite job still running. Other final-head runs remain pending.
+- Default apps remain Local, Cloud is off, phone work held and AWS approval spent. Persistent authentication, OS HTTP/runtime, tier activation and Cloud/connected acceptance remain.
+
+**Next:**
+- Finish267's exact source gates and run scratch/iphone-dogfood/merge-ci-pr267.py only when green/current. Then process259/264 through merge-native-ready.py and verify actual GitHub/Project/main state. Open focused272/273/274 PRs and continue the bounded rollout with their dependencies.
+
+**Decisions:**
+- Keychain CAS must durably commit rotated credentials before any future renewed session is published. No retry after ambiguous rotation.

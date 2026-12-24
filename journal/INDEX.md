@@ -1,22 +1,24 @@
 # Synkies project journal
 
-Last refreshed: 2026-12-24 13:00 IST.
+Last refreshed: 2026-12-24 13:17 IST.
 
-Latest entry: [Native integration; CI architecture correction](entries/2026-12-24-1300-native-integration-ci-architecture.md).
+Latest entry: [Verified refresh joins native rehearsal](entries/2026-12-24-1317-verified-refresh-native-rehearsal.md).
 
 Synkies is a fast sticky-note app with independent Mac notes, a searchable library, free independent Local storage and optional paid cloud-authoritative storage. It was called Peel until 28 October 2026.
 
 ## Where we are now
 
-I have an installed Local iPhone Dogfood app and the existing Mac/browser development clients. Two synthetic phone recovery flows were confirmed before disconnecting. All phone-dependent work remains held. [Milestone3](https://github.com/devsandip/peel/milestone/3) is private connected iPhone/Mac dogfood, not public release.
+I have an installed Local iPhone Dogfood app and existing Mac/browser development clients. Two synthetic phone recovery flows were confirmed before disconnecting; all phone-dependent work remains held. [Milestone3](https://github.com/devsandip/peel/milestone/3) is private connected iPhone/Mac dogfood. The installed phone and Mac libraries remain independent.
 
-I prepared native cache/HTTP, verified login, Apple browser, account/workspace UI, callback templates and Keychain storage in focused unmerged PRs. Expiry-safe offline ownership and a shared verified-token boundary are implemented separately. The [latest entry](entries/2026-12-24-1300-native-integration-ci-architecture.md) records a combined local rehearsal with1,259 unit,140 browser, six phone-browser cases, both native host suites and unsigned packages. This is integration evidence, not per-PR hosted acceptance. OS HTTP binding, persistent restore/refresh, configured default runtime, explicit library-tier transition, hosting and live/reconnect remain.
+I prepared scoped native caches, HTTP, verified volatile login, Apple browser presentation, account/workspace UI, callbacks and Keychain primitives in focused unmerged PRs. Expiry-safe offline ownership, shared token verification and now an owner-bound refresh exchange are implemented separately. The [latest entry](entries/2026-12-24-1317-verified-refresh-native-rehearsal.md) records the new local rehearsal:1,301 unit,141 browser, six phone-layout cases and an unsigned ARM64 Simulator archive pass. Secure persistence/restore/refresh orchestration, OS HTTP, configured default runtime, explicit tier transition, hosting/live/reconnect and actual connected acceptance remain.
 
-Main remains f06853b. The approved JavaScript pnpm bootstrap works. CI source b88db0e has three passing jobs; its iPhone package fails because Xcode requests an extra Intel Simulator architecture. The explicit ARM64 correction is under local validation. Full exact-head checks and focused review remain required before each dependency-order merge. Canceled, queued, failed and previous-head jobs are not passes.
+Main is still f06853b. CI267 source38a4884 has three passing jobs; the final iPhone job remains in native prerequisite setup. Updated HTTP259/login264 runs and browser265 rollout are active. All final-head gates and focused review are required before dependency-order merge. Author review is not independent approval; earlier canceled/failed checks stay separate. The [progress report](../docs/reports/2026-12-24-native-cloud-progress.md) scopes the remaining AI-time estimate and its external limits.
 
-Cloud is off and Local libraries remain independent. The one-shot Lake inspection is spent. Eleven disabled regions remain unknown;51/30/31 still block hosting. No AWS/provider/profile/config access, phone action, deployment or spending occurred in this continuation. Scope remains in [PRD](../docs/PRD.md) and [SPEC](../docs/SPEC.md).
+Cloud is off. The prior one-shot Lake inspection is spent, with11 disabled regions unknown;51/30/31/243 remain blocked. Public documentation did not resolve the evidence gap. No new AWS/provider/profile/config access, phone action, deployment or spending occurred. Product scope stays in [PRD](../docs/PRD.md) and [SPEC](../docs/SPEC.md).
 
 ## Recent entries
+
+- [2026-12-24 13:17 IST: Verified refresh joins native rehearsal](entries/2026-12-24-1317-verified-refresh-native-rehearsal.md)
 
 - [2026-12-24 13:00 IST: Native integration; CI architecture correction](entries/2026-12-24-1300-native-integration-ci-architecture.md)
 
