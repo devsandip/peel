@@ -1,5 +1,6 @@
 mod cloud_auth_browser;
 mod cloud_http;
+mod cloud_keychain;
 mod controller;
 mod db;
 #[cfg(all(test, unix))]
@@ -1160,6 +1161,9 @@ pub fn run() {
             cloud_http::native_cloud_begin_http,
             cloud_http::native_cloud_finish_http,
             cloud_http::native_cloud_cancel_http,
+            cloud_keychain::native_cloud_credential_read,
+            cloud_keychain::native_cloud_credential_write,
+            cloud_keychain::native_cloud_credential_delete,
             cloud_auth_browser::native_cloud_begin_authorize,
             cloud_auth_browser::native_cloud_finish_authorize,
             cloud_auth_browser::native_cloud_cancel_authorize,
