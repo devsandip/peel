@@ -6,6 +6,7 @@ import { deleteDB } from "idb";
 import {
   CloudNativeLogin,
   NATIVE_CALLBACKS,
+  type NativeAccountController,
 } from "../../apps/web/src/cloud-native-login";
 import { CloudNativeWorkspaceSession } from "../../apps/web/src/cloud-native-workspace-session";
 import {
@@ -76,6 +77,24 @@ const login = new CloudNativeLogin(
   },
   fetcher,
 );
+let holdSignOut = false,
+  failSignOut = false,
+  releaseSignOut: (() => void) | null = null;
+// Synthetic async-controller boundary. Actual persistent CAS races have unit coverage.
+const account: NativeAccountController = {
+  snapshot: login.snapshot,
+  current: login.current,
+  subscribe: login.subscribe,
+  signIn: login.signIn,
+  signOut: async () => {
+    login.signOut();
+    if (holdSignOut)
+      await new Promise<void>((done) => {
+        releaseSignOut = done;
+      });
+    if (failSignOut) throw Error("Synthetic logout refusal");
+  },
+};
 let prepared: CloudNativeWorkspaceSession | null = null;
 const workspace = (session: CloudNativeSession) =>
   new CloudNativeWorkspaceSession(
@@ -94,7 +113,7 @@ function Harness() {
   return (
     <>
       <NativeCloudAccount
-        login={login}
+        login={account}
         workspace={workspace}
         onPrepared={(model) => {
           prepared = model;
@@ -137,9 +156,19 @@ window.nativeCloudFixture = {
       Date.now = now;
     }
   },
+  holdSignOut: (fail: boolean) => {
+    holdSignOut = true;
+    failSignOut = fail;
+  },
+  releaseSignOut: () => {
+    releaseSignOut?.();
+    releaseSignOut = null;
+    holdSignOut = false;
+  },
   signOut: login.signOut,
   destroy: async () => {
     releaseBrowser?.();
+    releaseSignOut?.();
     root.unmount();
     login.signOut();
     await Promise.all(
@@ -160,6 +189,8 @@ declare global {
       releaseBrowser: () => void;
       downloadKind: () => string | undefined;
       expireCredentials: () => Promise<void>;
+      holdSignOut: (fail: boolean) => void;
+      releaseSignOut: () => void;
       signOut: () => void;
       destroy: () => Promise<void>;
     };

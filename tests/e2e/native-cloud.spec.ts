@@ -160,3 +160,43 @@ test("credential expiry keeps cached Pending editing and the explicit sign-out a
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(library).toHaveCount(0);
 });
+
+test("asynchronous logout waits for acknowledgement and exposes an explicit retry after refusal", async ({
+  page,
+}) => {
+  const account = page.getByRole("region", { name: "Cloud account" });
+  await account
+    .getByRole("button", { name: "Sign in to Cloud", exact: true })
+    .click();
+  await expect(account.getByRole("status")).toContainText(
+    "Local storage is still selected",
+  );
+  await page.evaluate(() => window.nativeCloudFixture.holdSignOut(true));
+  await account.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(account.getByRole("status")).toHaveText("Signing out…");
+  await expect(
+    account.getByRole("button", { name: "Signing out…", exact: true }),
+  ).toBeDisabled();
+  await expect(
+    account.getByRole("button", { name: "Sign in to Cloud", exact: true }),
+  ).toBeDisabled();
+  await page.evaluate(() => window.nativeCloudFixture.releaseSignOut());
+  await expect(account.getByRole("alert")).toHaveText(
+    "Could not finish signing out. Retry.",
+  );
+  await expect(
+    account.getByRole("button", { name: "Sign in to Cloud", exact: true }),
+  ).toBeDisabled();
+  await page.evaluate(() => window.nativeCloudFixture.holdSignOut(false));
+  await account
+    .getByRole("button", { name: "Retry sign out", exact: true })
+    .click();
+  await expect(account.getByRole("status")).toHaveText("Signing out…");
+  await page.evaluate(() => window.nativeCloudFixture.releaseSignOut());
+  await expect(account.getByRole("status")).toContainText("Sign in to prepare");
+  await expect(account.getByRole("alert")).toHaveCount(0);
+  await expect(
+    account.getByRole("button", { name: "Sign in to Cloud", exact: true }),
+  ).toBeEnabled();
+  expect(server.control.committed).toBe(0);
+});
