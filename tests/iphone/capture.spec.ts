@@ -200,3 +200,27 @@ test("a refused archive can retry the actual action without discarding saved tex
     page.getByRole("button", { name: /Synthetic archive action retry/ }),
   ).toBeVisible();
 });
+
+test("unconfigured phone startup reads only public Cloud capability and keeps Local available", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(
+    page.getByRole("button", { name: "New note", exact: true }),
+  ).toBeEnabled();
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        (Reflect.get(window, "iphoneFixture") as Fixture).calls.filter(
+          (command) => command.includes("cloud"),
+        ),
+      ),
+    )
+    .toEqual(["native_cloud_capability"]);
+  await expect(page.getByRole("region", { name: "Cloud account" })).toHaveCount(
+    0,
+  );
+  await expect(
+    page.getByText("Cloud account is unavailable.", { exact: false }),
+  ).toHaveCount(0);
+});

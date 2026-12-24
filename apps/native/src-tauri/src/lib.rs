@@ -1136,8 +1136,9 @@ pub fn run() {
             let folder = std::env::var_os("PEEL_DATA_DIR")
                 .map(std::path::PathBuf::from)
                 .unwrap_or(app.path().app_data_dir()?);
-            app.manage(cloud_cache::Store::new(Ok(
-                folder.join("cloud-cache.sqlite3")
+            app.manage(cloud_cache::Store::new(cloud_http::cloud_cache_path(
+                &folder,
+                app.config(),
             )));
             let library_controller = Controller::open(folder);
             let saved = library_controller
@@ -1162,6 +1163,7 @@ pub fn run() {
         })
         .on_menu_event(|app, event| menu_action(app, event.id().as_ref()))
         .invoke_handler(tauri::generate_handler![
+            cloud_http::native_cloud_capability,
             cloud_http::native_cloud_begin_http,
             cloud_http::native_cloud_finish_http,
             cloud_http::native_cloud_cancel_http,

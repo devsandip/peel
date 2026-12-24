@@ -152,8 +152,8 @@ pub fn run() {
             app.manage(cloud_cache::Store::new(
                 app.path()
                     .app_data_dir()
-                    .map(|folder| folder.join("cloud-cache.sqlite3"))
-                    .map_err(|_| "Could not locate native Cloud storage.".to_string()),
+                    .map_err(|_| "Could not locate native Cloud storage.".to_string())
+                    .and_then(|folder| cloud_http::cloud_cache_path(&folder, app.config())),
             ));
             let store = match app.path().app_data_dir() {
                 Ok(folder) => Store::open(folder.join("notes.sqlite3")),
@@ -163,6 +163,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            cloud_http::native_cloud_capability,
             cloud_http::native_cloud_begin_http,
             cloud_http::native_cloud_finish_http,
             cloud_http::native_cloud_cancel_http,

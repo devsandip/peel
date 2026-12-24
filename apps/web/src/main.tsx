@@ -6,6 +6,7 @@ import { Library } from "./library";
 import { NoteEditor } from "./note";
 import { invoke } from "./platform";
 import { NativeLibraryGate } from "./native-library";
+import { NativeAccountBoundary } from "./native-account-boundary";
 import "./styles.css";
 import { startOfflineShell } from "./offline-shell";
 function App() {
@@ -43,7 +44,11 @@ function App() {
         )}
       </div>
     );
-  return <Library />;
+  return (
+    <NativeAccountBoundary>
+      {(cloudAccount) => <Library cloudAccount={cloudAccount} />}
+    </NativeAccountBoundary>
+  );
 }
 createRoot(document.getElementById("root")!).render(
   <NativeLibraryGate>

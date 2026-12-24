@@ -258,3 +258,139 @@ test("actual browser restore stays unprepared until rotated credential acknowled
   expect(server.control.committed).toBe(0);
   expect(server.control.downloaded).toBe(0);
 });
+
+async function openRuntime(page: import("@playwright/test").Page, flags = "") {
+  await page.evaluate(() => window.nativeCloudFixture.destroy());
+  await page.goto(
+    `/@fs${resolve("tests/fixtures/native-cloud.html")}?db=peel-m0-cloud-native-wiring-${randomUUID()}&runtime=1${flags}`,
+  );
+  await page.waitForFunction(() => !!window.nativeCloudFixture);
+}
+test("unconfigured native runtime leaves Local usable with only one public capability read", async ({
+  page,
+}) => {
+  await openRuntime(page, "&cap=absent");
+  await page.getByRole("button", { name: "Local fixture action" }).click();
+  await expect(
+    page.getByText("Local fixture count: 1", { exact: true }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(() => window.nativeCloudFixture.runtimeCommands()),
+  ).toEqual(["native_cloud_capability"]);
+  await expect(page.getByRole("region", { name: "Cloud account" })).toHaveCount(
+    0,
+  );
+});
+test("capability failure stays generic and never blocks Local content or reads credentials", async ({
+  page,
+}) => {
+  await openRuntime(page, "&cap=error");
+  await expect(page.getByRole("status")).toHaveText(
+    "Cloud account is unavailable. Your Local notes remain available.",
+  );
+  await page.getByRole("button", { name: "Local fixture action" }).click();
+  await expect(
+    page.getByText("Local fixture count: 1", { exact: true }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(() => window.nativeCloudFixture.runtimeCommands()),
+  ).toEqual(["native_cloud_capability"]);
+});
+test("a late capability after unmount cannot read credentials, restore or show an account", async ({
+  page,
+}) => {
+  await openRuntime(page, "&cap=held");
+  await page.waitForFunction(() => window.nativeCloudFixture.metadataHeld());
+  await page.getByRole("button", { name: "Local fixture action" }).click();
+  await expect(
+    page.getByText("Local fixture count: 1", { exact: true }),
+  ).toBeVisible();
+  await page.evaluate(() => window.nativeCloudFixture.unmountRuntime());
+  await expect(
+    page.getByText("Runtime fixture removed", { exact: true }),
+  ).toBeVisible();
+  await page.evaluate(() => window.nativeCloudFixture.releaseMetadata());
+  await page.waitForFunction(() => !window.nativeCloudFixture.metadataHeld());
+  expect(
+    await page.evaluate(() => window.nativeCloudFixture.runtimeCommands()),
+  ).toEqual(["native_cloud_capability"]);
+  await expect(page.getByRole("region", { name: "Cloud account" })).toHaveCount(
+    0,
+  );
+});
+test("configured runtime wires native interactive login and account preparation without tier activation", async ({
+  page,
+}) => {
+  await openRuntime(page);
+  const account = page.getByRole("region", { name: "Cloud account" });
+  await account
+    .getByRole("button", { name: "Sign in to Cloud", exact: true })
+    .click();
+  await expect(account.getByRole("status")).toContainText(
+    "Local storage is still selected",
+  );
+  expect(
+    await page.evaluate(() => window.nativeCloudFixture.credentialPhase()),
+  ).toBe("active");
+  const commands = await page.evaluate(() =>
+    window.nativeCloudFixture.runtimeCommands(),
+  );
+  expect(commands).toContain("native_cloud_begin_authorize");
+  expect(commands).toContain("native_cloud_begin_http");
+  expect(commands).not.toContain("commit_cloud_draft");
+  expect(server.control.committed).toBe(0);
+  expect(server.control.downloaded).toBe(0);
+  expect(await page.evaluate(() => indexedDB.databases())).toEqual([]);
+  await account.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(account.getByRole("status")).toContainText("Sign in to prepare");
+  expect(
+    await page.evaluate(() => window.nativeCloudFixture.credentialPhase()),
+  ).toBe("signed-out");
+});
+test("configured startup restores through native HTTP only after retained credential acknowledgement while Local stays usable", async ({
+  page,
+}) => {
+  await openRuntime(page, "&restore=1");
+  const account = page.getByRole("region", { name: "Cloud account" });
+  await page.waitForFunction(() => window.nativeCloudFixture.heldActive());
+  await expect(account.getByRole("status")).toHaveText(
+    "Restoring your Cloud account…",
+  );
+  await page.getByRole("button", { name: "Local fixture action" }).click();
+  await expect(
+    page.getByText("Local fixture count: 1", { exact: true }),
+  ).toBeVisible();
+  await page.evaluate(() => window.nativeCloudFixture.releaseActive());
+  await expect(account.getByRole("status")).toHaveText("Signed in to Cloud.");
+  expect(
+    await page.evaluate(() => window.nativeCloudFixture.credentialRotated()),
+  ).toBe(true);
+  const commands = await page.evaluate(() =>
+    window.nativeCloudFixture.runtimeCommands(),
+  );
+  expect(commands).toContain("native_cloud_begin_http");
+  expect(commands).not.toContain("native_cloud_begin_authorize");
+  expect(server.control.committed).toBe(0);
+  expect(server.control.downloaded).toBe(0);
+});
+
+test("an uncooperative loader's late runtime is disposed without restoring after unmount", async ({
+  page,
+}) => {
+  await openRuntime(page, "&cap=late-runtime");
+  await page.waitForFunction(() => window.nativeCloudFixture.metadataHeld());
+  await page.evaluate(() => window.nativeCloudFixture.unmountRuntime());
+  await expect(
+    page.getByText("Runtime fixture removed", { exact: true }),
+  ).toBeVisible();
+  await page.evaluate(() => window.nativeCloudFixture.releaseMetadata());
+  await page.waitForFunction(
+    () => window.nativeCloudFixture.runtimeDisposals() === 1,
+  );
+  expect(
+    await page.evaluate(() => window.nativeCloudFixture.runtimeCommands()),
+  ).toEqual(["native_cloud_capability"]);
+  await expect(page.getByRole("region", { name: "Cloud account" })).toHaveCount(
+    0,
+  );
+});
