@@ -27,8 +27,11 @@ pub struct Credential {
     refresh_token: Option<String>,
 }
 fn uuid(value: &str) -> bool {
-    uuid::Uuid::parse_str(value)
-        .is_ok_and(|id| id.to_string() == value && id.get_version_num() == 4)
+    uuid::Uuid::parse_str(value).is_ok_and(|id| {
+        id.to_string() == value
+            && id.get_version_num() == 4
+            && id.get_variant() == uuid::Variant::RFC4122
+    })
 }
 fn profile(value: &str) -> Result<()> {
     if value.len() != 43
@@ -398,6 +401,12 @@ mod tests {
         assert!(store.read(&key()).is_err());
         let mut bad = good.clone();
         bad.revision = bad.revision.to_uppercase();
+        assert!(store.write(&key(), None, bad).is_err());
+        let mut bad = good.clone();
+        bad.revision = "00000000-0000-4000-0000-000000000000".into();
+        assert!(store.write(&key(), None, bad).is_err());
+        let mut bad = good.clone();
+        bad.session_id = "00000000-0000-4000-0000-000000000000".into();
         assert!(store.write(&key(), None, bad).is_err());
         assert!(store.read("foreign").is_err());
     }
