@@ -164,6 +164,8 @@ pub fn run() {
             cloud_auth_browser::native_cloud_cancel_authorize,
             cloud_cache::read_cloud_draft,
             cloud_cache::commit_cloud_draft,
+            cloud_cache::read_cloud_pull,
+            cloud_cache::commit_cloud_pull,
             retry_open_notes,
             list_notes,
             get_note,
