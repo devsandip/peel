@@ -1,8 +1,8 @@
 # Synkies project journal
 
-Last refreshed: 2026-12-24 14:02 IST.
+Last refreshed: 2026-12-24 14:33 IST.
 
-Latest entry: [Native foundations merged; CI restored](entries/2026-12-24-1402-native-foundations-merged-ci-restored.md).
+Latest entry: [Verified login merged; persistence under validation](entries/2026-12-24-1433-verified-login-persistence-progress.md).
 
 Synkies is a fast sticky-note app with independent Mac notes, a searchable library, free independent Local storage and optional paid cloud-authoritative storage. It was called Peel until 28 October 2026.
 
@@ -10,13 +10,15 @@ Synkies is a fast sticky-note app with independent Mac notes, a searchable libra
 
 I have an installed Local iPhone Dogfood app and existing Mac/browser development clients. Two synthetic phone recovery flows were confirmed before disconnecting; all phone-dependent work remains held. [Milestone3](https://github.com/devsandip/peel/milestone/3) is private connected iPhone/Mac dogfood. The installations still have independent Local libraries.
 
-Main isde93de6 after CI267, native HTTP259 and verified volatile login264 merged with all four exact-source gates and tested-source/merge tree equality. GitHub/Project merge and issue closure evidence is verified. Actual-main CI is queued and unclaimed. Remaining native cache/browser/Keychain/UI/callback slices and new token276/OS HTTP277 still need their final-head gates and integration.
+Main is1dd9b67 after CI267, native HTTP259, volatile login264, Apple browser265 and shared token verifier276 merged. All five sources passed their four hosted gates. The first three merge trees equal source; browser/token add unchanged feature blobs to separately tested combined trees. GitHub/Project evidence is verified. Actual-main CI remains pending and unclaimed.
 
-The [latest entry](entries/2026-12-24-1402-native-foundations-merged-ci-restored.md) records a combined unpublished rehearsal with1,335 unit,142 browser, six phone-layout,70 Mac/45 iPhone host cases, strict checks and unsigned packages. This is local integration evidence, with ignored fixtures and real network/phone acceptance separate. Persistent initial login/sign-out, original-nonce storage, restore/refresh, public runtime capability, explicit tier transition, hosting/live/reconnect and connected acceptance remain.
+The [latest entry](entries/2026-12-24-1433-verified-login-persistence-progress.md) records initial persistent login/sign-out278, implemented locally with original-nonce storage and conditional fences. It passes1,267 unit,141 browser, six phone-layout and43 Mac/18 iPhone host cases plus strict checks and frontend builds; package validation is still running and ignored fixtures remain separate. Keychain271, workspace269 and OS HTTP277 need their own final gates/integration. Restore/refresh, configured runtime, explicit tier transition, hosting/live/reconnect and connected acceptance remain.
 
 Cloud is off. The previous one-shot Lake inspection is spent;11 disabled regions remain unknown and51/30/31/243 remain blocked. Public documentation confirms regional inventory and does not resolve absence. A sanitized technical-question draft is unsent. No new AWS/provider/profile/config access, phone action, deployment or spending occurred. Scope remains in [PRD](../docs/PRD.md) and [SPEC](../docs/SPEC.md); [dated report](../docs/reports/2026-12-24-native-cloud-progress.md).
 
 ## Recent entries
+
+- [2026-12-24 14:33 IST: Verified login merged; persistence under validation](entries/2026-12-24-1433-verified-login-persistence-progress.md)
 
 - [2026-12-24 14:02 IST: Native foundations merged; CI restored](entries/2026-12-24-1402-native-foundations-merged-ci-restored.md)
 

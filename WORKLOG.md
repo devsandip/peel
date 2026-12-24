@@ -2732,3 +2732,21 @@
 
 **Decisions:**
 - Credential persistence and its sign-out fence must be acknowledged before publishing success; compiled transport is not managed/physical acceptance.
+
+
+## 2026-12-24 — Merge browser/token foundations and build persistent account lifecycle
+
+**Did:**
+- Merged265/e955ba2 and276/1dd9b67 after all four final-source gates and separate local combined-merge validation. Verified feature blobs, no-reply metadata, GitHub/Project and primary fast-forwards.
+- Built initial persistence278 with original nonce, conditional reservation/active acknowledgement, late-write fencing, durable logout failure/retry and expiry-safe account lifetime. Restore/refresh and runtime activation remain separate.
+- Passed1,267 unit,141 browser, six phone-layout, TypeScript/both frontends, strict native checks and43 Mac/18 iPhone host cases. Mac packaging/Simulator still running; two Mac/one iPhone fixtures ignored.
+- Rebased no history: normally merged current main into Keychain8f24188 and workspace05b1967, retargeted their PRs to main and restarted exact-source gates. Source feature blobs remain unchanged. Prepared explicit cache registration union for validation.
+
+**State now:**
+- Main1dd9b67; actual-main CI51550896226 pending. Core278 remains uncommitted/unpublished. Cloud off, phone held, AWS allowance spent,11 disabled regions unknown.
+
+**Next:**
+- Finish native-persistent-full-native.log, review/commit278 and open its focused PR after parent integration. Process271/277/269 and cache-stack final-head gates normally; keep266 and250's actual-main gate open honestly. Continue restore/refresh and runtime in separate planned slices.
+
+**Decisions:**
+- Use isolated per-worktree Cargo outputs for differing native build-script inputs; an old shared archive caused a linker failure, corrected by rebuilding without production changes.
