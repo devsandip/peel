@@ -67,9 +67,14 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/action-setup@d9184bf108216479bc5a137cc391f4d7b14c870b # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          version: 11.0.8
+          node-version: '26'
+      - name: Install pinned JavaScript pnpm on Intel macOS
+        run: |
+          npm install --prefix "$RUNNER_TEMP/synkies-pnpm" --ignore-scripts --no-audit --no-fund pnpm@11.0.8
+          echo "$RUNNER_TEMP/synkies-pnpm/node_modules/.bin" >> "$GITHUB_PATH"
+          test "$("$RUNNER_TEMP/synkies-pnpm/node_modules/.bin/pnpm" --version)" = '11.0.8'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '26'
@@ -91,9 +96,14 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/action-setup@d9184bf108216479bc5a137cc391f4d7b14c870b # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          version: 11.0.8
+          node-version: '26'
+      - name: Install pinned JavaScript pnpm on Intel macOS
+        run: |
+          npm install --prefix "$RUNNER_TEMP/synkies-pnpm" --ignore-scripts --no-audit --no-fund pnpm@11.0.8
+          echo "$RUNNER_TEMP/synkies-pnpm/node_modules/.bin" >> "$GITHUB_PATH"
+          test "$("$RUNNER_TEMP/synkies-pnpm/node_modules/.bin/pnpm" --version)" = '11.0.8'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '26'
