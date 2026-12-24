@@ -276,7 +276,7 @@ it("bounds the interactive browser attempt even if the platform ignores cancella
     vi.useRealTimers();
   }
 });
-it("expires the captured session without silently reauthenticating or discarding Local notes", async () => {
+it("drops expired credentials while retaining the original account until explicit sign-out", async () => {
   const f = fixture();
   const session = await f.login.signIn();
   const clock = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 3600_000);
@@ -284,9 +284,20 @@ it("expires the captured session without silently reauthenticating or discarding
     await expect(
       session.credential(new AbortController().signal),
     ).rejects.toThrow(failure);
-    expect(session.signal.aborted).toBe(true);
-    expect(f.login.snapshot().kind).toBe("sign-in-required");
+    expect(session.signal.aborted).toBe(false);
+    expect(f.login.current()).toBe(session);
+    expect(f.login.snapshot()).toEqual({
+      kind: "sign-in-required",
+      ownerSubject: session.ownerSubject,
+    });
+    clock.mockRestore();
+    await expect(
+      session.credential(new AbortController().signal),
+    ).rejects.toThrow(failure);
     expect(f.browser).toHaveBeenCalledTimes(1);
+    f.login.signOut();
+    expect(session.signal.aborted).toBe(true);
+    expect(f.login.current()).toBeNull();
   } finally {
     clock.mockRestore();
     f.login.signOut();
@@ -342,4 +353,25 @@ it("captures trusted configuration before caller mutation", async () => {
   c.clientId = "otherclient";
   expect((await login.signIn()).ownerSubject).toBe("synthetic-owner-a");
   login.signOut();
+});
+
+it("replacement after expiry aborts the original lifetime and creates a separately verified account session", async () => {
+  const f = fixture(),
+    old = await f.login.signIn();
+  const clock = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 3600_000);
+  try {
+    await expect(old.credential(new AbortController().signal)).rejects.toThrow(
+      failure,
+    );
+  } finally {
+    clock.mockRestore();
+  }
+  const next = await f.login.signIn();
+  expect(old.signal.aborted).toBe(true);
+  expect(next.signal.aborted).toBe(false);
+  expect(next.sessionId).not.toBe(old.sessionId);
+  expect(f.login.current()).toBe(next);
+  expect(f.browser).toHaveBeenCalledTimes(2);
+  await expect(old.credential(new AbortController().signal)).rejects.toThrow();
+  f.login.signOut();
 });

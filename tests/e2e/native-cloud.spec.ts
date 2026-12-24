@@ -126,3 +126,37 @@ test("canceling an uncooperative native browser cannot prepare a late account", 
   expect(server.control.committed).toBe(0);
   expect(server.control.downloaded).toBe(0);
 });
+
+test("credential expiry keeps cached Pending editing and the explicit sign-out action available", async ({
+  page,
+}) => {
+  await page
+    .getByRole("button", { name: "Sign in to Cloud", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Open synthetic Cloud workspace" })
+    .click();
+  const library = page.getByRole("region", { name: "Cached Cloud library" });
+  await expect(library).toBeVisible();
+  await expect.poll(() => server.control.downloaded).toBeGreaterThan(0);
+  await page.waitForFunction(
+    () => window.nativeCloudFixture.downloadKind() === "complete",
+  );
+  const downloaded = server.control.downloaded;
+  await page.evaluate(() => window.nativeCloudFixture.expireCredentials());
+  await expect(
+    page.getByText("Sign in again to access Cloud.", { exact: false }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Sign out", exact: true }),
+  ).toBeVisible();
+  await library.getByRole("button", { name: "New note", exact: true }).click();
+  await page.locator(".cm-content").fill("Synthetic offline cached editing");
+  await page.getByRole("button", { name: "Put away note" }).click();
+  await expect(library).toContainText("Synthetic offline cached editing");
+  await expect(library).toContainText("Pending upload");
+  expect(server.control.committed).toBe(0);
+  expect(server.control.downloaded).toBe(downloaded);
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(library).toHaveCount(0);
+});

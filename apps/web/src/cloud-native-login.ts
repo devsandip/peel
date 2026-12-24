@@ -247,7 +247,8 @@ export class CloudNativeLogin {
       check();
       if (identity.sub !== credential.sub) throw unavailable();
       const expiresAt = Math.min(identity.exp, credential.exp) * 1000;
-      let accessToken = tokens.access_token;
+      let accessToken = tokens.access_token,
+        expired = false;
       signal.addEventListener(
         "abort",
         () => {
@@ -262,11 +263,14 @@ export class CloudNativeLogin {
         credential: async (requestSignal: AbortSignal) => {
           requestSignal.throwIfAborted();
           check();
-          if (Date.now() >= expiresAt) {
-            controller.abort();
-            if (generation === this.generation) {
-              this.active = null;
-              this.publish({ kind: "sign-in-required" });
+          if (expired || Date.now() >= expiresAt) {
+            if (!expired) {
+              expired = true;
+              accessToken = "";
+              this.publish({
+                kind: "sign-in-required",
+                ownerSubject: identity.sub,
+              });
             }
             throw unavailable();
           }
