@@ -1,3 +1,4 @@
+mod cloud_auth_browser;
 mod controller;
 mod db;
 #[cfg(all(test, unix))]
@@ -1155,6 +1156,9 @@ pub fn run() {
         })
         .on_menu_event(|app, event| menu_action(app, event.id().as_ref()))
         .invoke_handler(tauri::generate_handler![
+            cloud_auth_browser::native_cloud_begin_authorize,
+            cloud_auth_browser::native_cloud_finish_authorize,
+            cloud_auth_browser::native_cloud_cancel_authorize,
             list_notes,
             get_note,
             save_note,
