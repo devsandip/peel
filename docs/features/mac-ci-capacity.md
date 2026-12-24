@@ -1,6 +1,6 @@
 # Mac CI scheduling and target coverage
 
-Current milestone 3 is delayed by repeated GitHub annotations that hosted ARM64 jobs were not acquired. Each affected PR retains three actual passing checks and one unrun/canceled Mac job. No canceled job is a pass. SPEC's native correctness and iPhone viability requirements remain unchanged.
+Current milestone 3 is delayed by repeated GitHub annotations that hosted ARM64 jobs were not acquired. Several affected sources have passing Linux checks with unrun/canceled Mac jobs. No canceled job is a pass. SPEC's native correctness and iPhone viability requirements remain unchanged.
 
 ## Plan before code
 
@@ -22,3 +22,15 @@ The explicit version input still ran the action's pnpm11.25 bootstrap and failed
 Install the pinned JavaScript pnpm11.0.8 package into RUNNER_TEMP using the runner's pinned Node26/npm, with lifecycle scripts disabled. Export only the task-local bin directory for later steps and assert the exact CLI version. The existing Node/pnpm cache setup, frozen project install, toolchain pins and every test/build gate remain. The project still uses pnpm, with no package-manager verification or dependency policy disabled. No system package-manager installation or new runner service is introduced.
 
 The [pnpm11 installation documentation](https://github.com/pnpm/pnpm.io/blob/main/versioned_docs/version-11.x/installation.md) identifies standalone @pnpm/exe as unsupported on Intel macOS and recommends the JavaScript pnpm package via npm. The prepared local CLI reports11.0.8. This is bootstrap evidence only; fresh complete hosted exact-head success remains required before merge and issue266 stays open through dependent-PR rollout.
+
+## Cold Intel build budget and prerequisites
+
+Run51525124710 proves that both JavaScript bootstraps, native lint and native tests pass (Mac34 plus the existing ignored child fixture; iPhone9). Both jobs then exceeded25 minutes during packaging. These are timed-out builds, not passing gates. Logs show cold Rust release compilation on Mac and an unsupported Intel Homebrew source build of XcodeGen2.49.1 on iPhone. No app test failed before cancellation.
+
+Use a bounded45-minute budget for the complete existing Mac job families, with every host test, package, ARM64 architecture assertion and unsigned iPhone recipe-switching step retained. Cache only Cargo registry/git inputs and crate target outputs, excluding incremental directories, through the pinned official actions/cache v5 commit. Separate cache namespaces by OS, runner architecture, crate, Rust1.99.1, Xcode fingerprint and Cargo.lock. Tests and builds always execute on a cache hit. Do not cache credential/config files, app data, generated Apple recipes or note databases. The first uncached build still needs complete exact-head validation; a cache does not establish correctness.
+
+Install the official [XcodeGen2.49.1 universal release](https://github.com/yonaskolb/XcodeGen/releases/tag/2.49.1) into RUNNER_TEMP, verify its published SHA256 and Intel architecture, assert its version and add its bin directory to PATH. The archive checksum and x86_64/arm64 slices were verified locally; the tool runs as2.49.1. Tauri CLI2.12.4's published cargo-mobile2 dependency checks the executable on PATH before invoking Homebrew, so this supplies the actual dependency without a fake command or skipped check. Install its libimobiledevice host prerequisite early through Homebrew with automatic updates/upgrades disabled, and verify idevicesyslog/pod/xcodegen presence. The runner image already declares CocoaPods; this setup queries no phone and installs no dependency into the user's system.
+
+The [official cache action](https://github.com/actions/cache/tree/caa296126883cff596d87d8935842f9db880ef25), [pinned runner toolset](https://github.com/actions/runner-images/blob/macos-26/20261215.0952/images/macos/toolsets/toolset-26.json), XcodeGen release metadata and published cargo-mobile2 0.22.5 source informed this correction. This is the first correction for the newly observed cold-build/prerequisite limits after the approved bootstrap succeeded. Fresh all-four source gates remain mandatory; no failed/timed-out check is converted to success.
+
+Local compatibility validation also builds the unsigned iPhone Simulator archive successfully with the pinned2.49.1 XcodeGen executable first on PATH. The universal archive has both Intel and ARM64 slices. This does not simulate the hosted Intel runner or establish its remaining package gates; it verifies the pinned generator against the current recipe without a system installation or phone action.
