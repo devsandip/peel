@@ -1,15 +1,14 @@
 import { CLOUD_NATIVE_CALLBACKS } from "../../../packages/cloud-protocol/src/native-auth-config";
-import { CognitoJwtVerifier } from "aws-jwt-verify";
-import { SimpleJwksCache } from "aws-jwt-verify/jwk";
+import {
+  verifyCloudNativeTokenClaims,
+  type CloudNativeTokenConfig,
+} from "./cloud-native-tokens";
 import type { CloudNativeSession } from "./cloud-native-http";
 import { createCloudJSONSender } from "./cloud-json";
 
 export const NATIVE_CALLBACKS = CLOUD_NATIVE_CALLBACKS;
-export interface CloudNativeLoginConfig {
+export interface CloudNativeLoginConfig extends CloudNativeTokenConfig {
   providerOrigin: string;
-  userPoolId: string;
-  clientId: string;
-  requiredScope: string;
   callbackUri: string;
 }
 export type NativeAuthorize = (
@@ -231,84 +230,18 @@ export class CloudNativeLogin {
         tokens.token_type !== "Bearer"
       )
         throw unavailable();
-      const issuer = `https://cognito-idp.us-east-1.amazonaws.com/${c.userPoolId}`;
-      const jwksSender = createCloudJSONSender(
-        {
-          origin: new URL(issuer).origin,
-          lifetime: signal,
-          credentials: "omit",
-          mode: "cors",
-          headers: () => ({}),
-        },
-        () => ({ path: `/${c.userPoolId}/.well-known/jwks.json` }),
-        unavailable,
-        this.fetcher,
-      );
-      const cache = new SimpleJwksCache({
-        fetcher: {
-          fetch: async (uri) => {
-            if (uri !== `${issuer}/.well-known/jwks.json`) throw unavailable();
-            const value = await jwksSender(null, signal);
-            check();
-            if (value.status !== 200) throw unavailable();
-            const bytes = new TextEncoder().encode(JSON.stringify(value.body));
-            if (bytes.length > 128 * 1024) throw unavailable();
-            return bytes.buffer;
-          },
-        },
-      });
-      const claims = ({
-        header,
-        payload,
-      }: {
-        header: { alg?: unknown };
-        payload: { sub?: unknown; iat?: unknown; exp?: unknown };
-      }) => {
-        const now = Math.floor(Date.now() / 1000);
-        if (
-          header.alg !== "RS256" ||
-          typeof payload.sub !== "string" ||
-          !/^[a-zA-Z0-9][a-zA-Z0-9:_-]{0,255}$/.test(payload.sub) ||
-          !Number.isSafeInteger(payload.iat) ||
-          !Number.isSafeInteger(payload.exp) ||
-          Number(payload.iat) < 0 ||
-          Number(payload.iat) > now ||
-          Number(payload.iat) >= Number(payload.exp) ||
-          Number(payload.exp) <= now
-        )
-          throw unavailable();
-      };
-      const id = CognitoJwtVerifier.create(
-        {
-          userPoolId: c.userPoolId,
-          clientId: c.clientId,
-          tokenUse: "id",
-          includeRawJwtInErrors: false,
-          graceSeconds: 0,
-          customJwtCheck: (jwt) => {
-            claims(jwt);
-            if (jwt.payload.nonce !== nonce) throw unavailable();
-          },
-        },
-        { jwksCache: cache },
-      );
-      const access = CognitoJwtVerifier.create(
-        {
-          userPoolId: c.userPoolId,
-          clientId: c.clientId,
-          tokenUse: "access",
-          scope: c.requiredScope,
-          includeRawJwtInErrors: false,
-          graceSeconds: 0,
-          customJwtCheck: claims,
-        },
-        { jwksCache: cache },
-      );
       const [identity, credential] = await Promise.race([
-        Promise.all([
-          id.verify(tokens.id_token),
-          access.verify(tokens.access_token),
-        ]),
+        verifyCloudNativeTokenClaims(
+          {
+            userPoolId: c.userPoolId,
+            clientId: c.clientId,
+            requiredScope: c.requiredScope,
+          },
+          { idToken: tokens.id_token, accessToken: tokens.access_token },
+          { kind: "sign-in", nonce },
+          this.fetcher,
+          signal,
+        ),
         aborted,
       ]);
       check();
