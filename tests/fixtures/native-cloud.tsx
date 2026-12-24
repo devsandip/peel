@@ -7,7 +7,10 @@ import {
   CloudNativeLogin,
   NATIVE_CALLBACKS,
   type NativeAccountController,
+  type NativeLoginView,
 } from "../../apps/web/src/cloud-native-login";
+import { CloudNativePersistentLogin } from "../../apps/web/src/cloud-native-persistent-login";
+import type { NativeCredentialRecord } from "../../packages/storage/src/native-cloud-credentials";
 import { CloudNativeWorkspaceSession } from "../../apps/web/src/cloud-native-workspace-session";
 import {
   NativeCloudAccount,
@@ -29,6 +32,39 @@ if (
   new URL(config.api).hostname !== "127.0.0.1"
 )
   throw Error("Owned native Cloud fixture required");
+const persistent = new URL(location.href).searchParams.get("restore") === "1";
+const originalNonce = "n".repeat(43);
+let storedCredential: NativeCredentialRecord | null = {
+  version: 1,
+  phase: "active",
+  ownerSubject: config.scope.ownerSubject,
+  sessionId: crypto.randomUUID(),
+  revision: crypto.randomUUID(),
+  refreshToken: "r",
+  originalNonce,
+};
+let heldActive = false,
+  releaseActive: (() => void) | null = null;
+const store = {
+  read: async () => structuredClone(storedCredential),
+  write: async (expected: string | null, next: NativeCredentialRecord) => {
+    const commit = () => {
+      if ((storedCredential?.revision ?? null) !== expected) return false;
+      storedCredential = structuredClone(next);
+      return true;
+    };
+    if (persistent && next.phase === "active") {
+      heldActive = true;
+      return new Promise<boolean>((done) => {
+        releaseActive = () => {
+          heldActive = false;
+          done(commit());
+        };
+      });
+    }
+    return commit();
+  },
+};
 let browserEntered = false;
 let nonce = "",
   releaseBrowser: (() => void) | null = null,
@@ -36,8 +72,14 @@ let nonce = "",
 const stores: IndexedDBCloudStateStore[] = [];
 const fetcher: typeof fetch = async (value, init) => {
   const url = new URL(String(value));
-  if (url.pathname === "/oauth2/token")
-    return Response.json(await window.syntheticNativeTokens(nonce));
+  if (url.pathname === "/oauth2/token") {
+    const refresh =
+      new URLSearchParams(String(init?.body)).get("grant_type") ===
+      "refresh_token";
+    return Response.json(
+      await window.syntheticNativeTokens(refresh ? originalNonce : nonce),
+    );
+  }
   if (url.pathname.endsWith("/.well-known/jwks.json"))
     return Response.json(config.jwks);
   if (url.origin !== "https://synthetic-api.example")
@@ -57,7 +99,8 @@ const fetcher: typeof fetch = async (value, init) => {
     headers: response.headers,
   });
 };
-const login = new CloudNativeLogin(
+const Login = persistent ? CloudNativePersistentLogin : CloudNativeLogin;
+const login = new Login(
   {
     providerOrigin: "https://synthetic-login.example",
     userPoolId: "us-east-1_Synthetic",
@@ -76,18 +119,30 @@ const login = new CloudNativeLogin(
     return `${NATIVE_CALLBACKS[0]}?state=${auth.searchParams.get("state")}&code=synthetic`;
   },
   fetcher,
+  store,
 );
 let holdSignOut = false,
   failSignOut = false,
   releaseSignOut: (() => void) | null = null;
 // Synthetic async-controller boundary. Actual persistent CAS races have unit coverage.
+let restoring = false;
+const restoringView: NativeLoginView = Object.freeze({ kind: "restoring" });
+const restoreListeners = new Set<() => void>();
 const account: NativeAccountController = {
-  snapshot: login.snapshot,
+  snapshot: () => (restoring ? restoringView : login.snapshot()),
   current: login.current,
-  subscribe: login.subscribe,
+  subscribe: (listener) => {
+    restoreListeners.add(listener);
+    const stop = login.subscribe(listener);
+    return () => {
+      stop();
+      restoreListeners.delete(listener);
+    };
+  },
   signIn: login.signIn,
   signOut: async () => {
-    login.signOut();
+    restoring = false;
+    await login.signOut();
     if (holdSignOut)
       await new Promise<void>((done) => {
         releaseSignOut = done;
@@ -156,6 +211,22 @@ window.nativeCloudFixture = {
       Date.now = now;
     }
   },
+  startRealRestore: () => {
+    if (!(login instanceof CloudNativePersistentLogin))
+      throw Error("Persistent fixture required");
+    void login.restore().catch(() => {});
+  },
+  heldActive: () => heldActive,
+  releaseActive: () => {
+    releaseActive?.();
+    releaseActive = null;
+  },
+  credentialPhase: () => storedCredential?.phase,
+  credentialRotated: () => storedCredential?.refreshToken === "r2",
+  startRestore: () => {
+    restoring = true;
+    for (const listener of restoreListeners) listener();
+  },
   holdSignOut: (fail: boolean) => {
     holdSignOut = true;
     failSignOut = fail;
@@ -169,8 +240,10 @@ window.nativeCloudFixture = {
   destroy: async () => {
     releaseBrowser?.();
     releaseSignOut?.();
+    releaseActive?.();
     root.unmount();
-    login.signOut();
+    if (login instanceof CloudNativePersistentLogin) login.dispose();
+    else login.signOut();
     await Promise.all(
       (prepared?.retained()?.owners.retainedOwners() ?? []).map((x) =>
         x.session.flush().catch(() => {}),
@@ -189,6 +262,12 @@ declare global {
       releaseBrowser: () => void;
       downloadKind: () => string | undefined;
       expireCredentials: () => Promise<void>;
+      startRealRestore: () => void;
+      heldActive: () => boolean;
+      releaseActive: () => void;
+      credentialPhase: () => string | undefined;
+      credentialRotated: () => boolean;
+      startRestore: () => void;
       holdSignOut: (fail: boolean) => void;
       releaseSignOut: () => void;
       signOut: () => void;

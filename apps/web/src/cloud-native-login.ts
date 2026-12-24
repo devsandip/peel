@@ -14,6 +14,7 @@ export type NativeLoginView = Readonly<{
   kind:
     | "signed-out"
     | "signing-in"
+    | "restoring"
     | "signed-in"
     | "sign-in-required"
     | "unavailable"

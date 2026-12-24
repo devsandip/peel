@@ -20,6 +20,7 @@ test.beforeEach(async ({ page, baseURL }) => {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.exposeFunction("syntheticNativeTokens", async (nonce: string) => ({
     token_type: "Bearer",
+    refresh_token: "r2",
     access_token: syntheticAccessToken(cloudScope.ownerSubject),
     id_token: syntheticAccessToken(cloudScope.ownerSubject, {
       token_use: "id",
@@ -199,4 +200,61 @@ test("asynchronous logout waits for acknowledgement and exposes an explicit retr
     account.getByRole("button", { name: "Sign in to Cloud", exact: true }),
   ).toBeEnabled();
   expect(server.control.committed).toBe(0);
+});
+
+test("restoring keeps sign-in disabled and provides an explicit cancellation action", async ({
+  page,
+}) => {
+  const account = page.getByRole("region", { name: "Cloud account" });
+  await page.evaluate(() => window.nativeCloudFixture.startRestore());
+  await expect(account.getByRole("status")).toHaveText(
+    "Restoring your Cloud account…",
+  );
+  await expect(
+    account.getByRole("button", { name: "Sign in to Cloud", exact: true }),
+  ).toBeDisabled();
+  await account
+    .getByRole("button", { name: "Cancel sign-in", exact: true })
+    .click();
+  await expect(account.getByRole("status")).toContainText("Sign in to prepare");
+  await expect(
+    account.getByRole("button", { name: "Sign in to Cloud", exact: true }),
+  ).toBeEnabled();
+  expect(server.control.committed).toBe(0);
+  expect(server.control.downloaded).toBe(0);
+});
+
+test("actual browser restore stays unprepared until rotated credential acknowledgement and durably signs out", async ({
+  page,
+}) => {
+  await page.evaluate(() => window.nativeCloudFixture.destroy());
+  await page.goto(
+    `/@fs${resolve("tests/fixtures/native-cloud.html")}?db=peel-m0-cloud-native-wiring-${randomUUID()}&restore=1`,
+  );
+  await page.waitForFunction(() => !!window.nativeCloudFixture);
+  const account = page.getByRole("region", { name: "Cloud account" });
+  await page.evaluate(() => window.nativeCloudFixture.startRealRestore());
+  await expect(account.getByRole("status")).toHaveText(
+    "Restoring your Cloud account…",
+  );
+  await page.waitForFunction(() => window.nativeCloudFixture.heldActive());
+  expect(
+    await page.evaluate(() => window.nativeCloudFixture.credentialPhase()),
+  ).toBe("pending");
+  await expect(
+    account.getByRole("button", { name: "Sign in to Cloud", exact: true }),
+  ).toBeDisabled();
+  await page.evaluate(() => window.nativeCloudFixture.releaseActive());
+  await expect(account.getByRole("status")).toHaveText("Signed in to Cloud.");
+  expect(
+    await page.evaluate(() => window.nativeCloudFixture.credentialRotated()),
+  ).toBe(true);
+  expect(await page.evaluate(() => indexedDB.databases())).toEqual([]);
+  await account.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(account.getByRole("status")).toContainText("Sign in to prepare");
+  expect(
+    await page.evaluate(() => window.nativeCloudFixture.credentialPhase()),
+  ).toBe("signed-out");
+  expect(server.control.committed).toBe(0);
+  expect(server.control.downloaded).toBe(0);
 });

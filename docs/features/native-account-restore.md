@@ -17,3 +17,19 @@
 Start from frozen initial persistence0fc6ec3. After committing this plan, merge only reviewed refresh1a86f62 and record any explicit resolutions. Never import the all-feature rehearsal or treat the temporary parent assembly as a milestone integration PR.
 
 Before implementation, restoration explicitly reserves the credential with a pending CAS before refresh dispatch, matching the initial-login fencing contract. A crash after that reservation requires interactive login rather than replaying a possibly spent rotation; full interruption recovery remains unproven.
+
+
+## Implementation boundary
+
+The explicit restore method claims a pending revision before any refresh request and acknowledges a fresh active revision before account publication. Its whole-operation deadline covers storage reads/claims, provider grant and active acknowledgement. Inactive records make no provider call. The initial and restored sessions share the same expiry/account-lifetime implementation. Optional UI shows restoration, disables conflicting sign-in and permits explicit cancellation; ordinary entrypoints remain Local.
+
+An initial cancellation regression found cleanup and explicit logout competing on the same pending revision. Cleanup now waits for the bounded logout task before attempting its own conditional candidates; the correction also goes to parent PR281 with a separate regression. This preserves late-write cleanup after failed/timed-out logout and does not retry or relax CAS. Initial26 restore cases plus the existing credential/initial-login/refresh cases and seven native account browser flows are under final validation. Synthetic browser restoration verifies real signed token pairs with Web Crypto and holds the active storage acknowledgement before displaying an account. No actual provider, Keychain or native IPC operation occurs in these fixtures.
+
+Native Rust/Objective-C/configuration are unchanged from the parent persistence slice's separately recorded host/package evidence. Full relevant frontend checks, focused review, exact-head hosted gates and parent integration remain required. No connected/phone acceptance or automatic offline cold-start recovery is established.
+
+
+## Final local validation
+
+After incorporating parent3f90c06's logout-cleanup regression, all1,339 unit cases in99 files,144 browser cases, six phone-layout cases, TypeScript, full configured formatting and both frontend builds pass. The explicit privileged-controller browser bundle is79.9KB. The26 new restore cases cover reservation/active acknowledgement, simultaneous claims, owner/nonce/legacy policy, retained/rotated/bounded credentials, ambiguous writes, whole-operation read/grant/write deadlines, cancellation/new-owner races, disposal and expiry/rollback. Seven native account browser flows include real synthetic signed cold restoration and optional UI status/cancellation; no real provider/Keychain/notes/native IPC is accessed.
+
+No native Rust/Objective-C/configuration changed. Parent host/package evidence remains separately scoped; those checks were not rerun locally for this frontend-only slice. Hosted final-source gates, focused review and dependency integration remain pending. Automatic warm refresh, offline cold-start authorization and rotation-interruption/revocation recovery remain open, along with runtime/tier and connected acceptance.
