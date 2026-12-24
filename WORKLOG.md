@@ -2615,3 +2615,214 @@
 
 **Decisions:**
 - Full local-version choice includes lifecycle; combined text cannot restore an inactive observed head. Precondition refusal must preserve scheduled work. The whole-product estimate lives in the existing GitHub Project overview and carries explicit limits.
+
+
+## 2026-12-23 — Prioritize iPhone capture and native Cloud integration
+
+**Did:**
+- Merged PR248 and installed the separate Local Dogfood app before the phone hold; recorded two user-reported synthetic save/recovery flows.
+- Built native scoped draft, atomic-download and library-snapshot foundations in PR251, PR253 and PR255. Final leaf: JavaScript1,164, iPhone host31 and Mac56 passed; the existing direct child fixture remains intentionally excluded.
+- Completed the one explicitly approved identical-source Lake inspection. Identity matched before/after; all17 enabled-region metadata pages were complete/empty. The11 disabled regions remain unknown. Sanitized evidence: https://github.com/devsandip/peel/issues/51#issuecomment-7995080394
+- Preserved independent Local libraries, existing private data and stopped workers. No phone operations followed the hold; no AWS writes, settings changes or deployment occurred.
+
+**State now:**
+- The installed phone app works locally. Cloud is off. Native cache PRs remain unmerged and unused by the normal app; source/main CI evidence remains separate from local tests.
+- Issues51/30/31 still block hosting. Phone-dependent input/accessibility/connected acceptance in242/247 stays on hold. The one Lake invocation is spent and must not be retried automatically.
+
+**Next:**
+- Complete the focused source/integration gates, then bind native authenticated transport and account/session context to the cache/editor under244/245. Preserve Pending until matching server confirmation; do not upload Local notes merely on sign-in.
+
+**Decisions:**
+- The identical-source approval changes only the prerequisite for one read-only inspection. It does not waive app merge/deployment gates, authorize spending or convert disabled-region uncertainty into absence.
+
+
+## 2026-12-23 — Native Cloud HTTP verified while phone work stays held
+
+**Did:**
+- Merged PR 249 at f06853b after all four exact-source checks passed. Verified GitHub records the merge and marked its Project card Done. Issue 242 stays open for held physical criteria.
+- Implemented account/session-bound native Bearer HTTP in PR 259 for issue 258, with a pre-code plan in docs/features/native-cloud-http.md. Shared wire validation and bounded I/O preserve browser behavior.
+- Passed 1,177 unit cases (including 27 native HTTP cases), 135 browser cases, TypeScript, formatting and both frontend builds. Real SQLite-backed server routes use injected synthetic authentication/HTTP in these tests; no OS/provider/device claim follows.
+- Refreshed the journal index and resumed only the missing exact-source Simulator gate for PR 251. GitHub Mac runner capacity continues to delay integrations.
+
+**State now:**
+- Main is f06853b. The installed phone app and current default app remain Local. PRs 251/253/255 and 259 are unmerged foundations. Source and actual-main checks remain separate; queued or canceled jobs are not passes.
+- The approved Lake inspection completed once: identity verified before/after, 17 complete empty enabled-region pages, 11 disabled regions unknown, zero writes. Invocation authority is spent. Issues 51/30/31 still block hosting. No phone operation occurred after the hold.
+
+**Next:**
+- Check the exact-head hosted gates for PR 251 and the focused short stack in order, plus PR 259 and this docs PR. Merge only ready slices and update issue/Project evidence. Then compose native HTTP/cache/editor with a real session and configured OS HTTP binding under issues 244/245; authentication/hosting must be resolved before claiming connected usability.
+
+**Decisions:**
+- Native token subject parsing is only defensive routing validation. The server remains the token verifier and entitlement authority. No account metadata, local cache write or sent request establishes a Cloud save.
+
+
+## 2026-12-23 — Native login, workspace and Keychain prepared; CI bootstrap blocked
+
+**Did:**
+- Built verified volatile native sign-in in PR 264 (548ccc0), Apple system-browser presentation in PR 265 (a31a9ba), and account/workspace UI composition in PR 269 (46fd4cc). The workspace branch passes 1,213 unit, 138 browser and six phone-browser cases plus both frontend builds. Its native HTTP/browser remain injected fixtures, not managed acceptance.
+- Prepared native callback registration in PR 268 (e31f332), preserving the frozen historical resource catalog and captured templates. Local 1,151 unit cases, five-template validation and the pinned Node24 deterministic artifact smoke pass with zero network calls in the isolated modes. No AWS operation occurred.
+- Built the scoped Apple Keychain primitive in PR 271 (6a6c8bf): exact records, conditional revision updates/deletes and pending/signed-out fences. Passed 1,160 unit, 16 iPhone host and 41 Mac host cases, strict lint/format, unsigned Simulator build and one separately opted-in synthetic Mac Keychain fixture with exact cleanup.
+- Prepared CI PR 267 for supported Intel hosts while retaining all tests and ARM64 artifacts. Intel runners acquired, but two pnpm bootstrap approaches failed before tests. Stopped further trials under the Developer-folder two-attempt rule, documented issue 266, and requested a decision on a concrete temporary-directory JavaScript-pnpm bootstrap proposal.
+
+**State now:**
+- Main remains f06853b. No additional PR merged: full exact-head hosted gates are unmet. PR 265 has three passing checks and one unacquired/canceled Simulator check; PR 269 has three passing checks and its Simulator check was still queued at this checkpoint. Canceled, queued and old-head checks are not passes.
+- Default apps and the installed phone remain independent Local libraries. Optional native account/workspace components are not configured by default. OS HTTP binding, Keychain restore/refresh composition, library-tier transition, hosting, live/reconnect and connected acceptance remain open under 243–247.
+- Phone-dependent work remains held. The earlier one-shot Lake inspection is spent; 11 disabled regions remain unknown. Issues 51/30/31 still block Cloud. No credentials, notes, settings writes, deployment or spending were introduced.
+
+**Next:**
+- Obtain Sandip's decision on scratch/iphone-dogfood/mac-ci-js-bootstrap-proposal.patch before a third CI bootstrap approach. Then require fresh all-four exact-head gates on PR 267 and the dependent app PRs, focused review and dependency-order merges with GitHub/Project verification. Keep issue 266 open through rollout. Continue restore/refresh and runtime wiring in separately planned slices; preserve cached offline ownership across credential expiry and use Keychain revision fences for cancellation/sign-out.
+
+**Decisions:**
+- The first dogfood template reuses the existing secretless Cognito code client for exact native callbacks, avoiding a new resource that would require a versioned inventory migration. Existing historical fixtures and authority pins remain immutable.
+- Keychain storage is one platform boundary. Its passing synthetic Mac test does not establish real iPhone storage, refresh rotation or connected login. Signing in alone performs no Local note migration or Cloud activation.
+
+
+## 2026-12-24 — Native integration rehearsal and Intel Simulator CI correction
+
+**Did:**
+- Continued Sandip's approved JavaScript pnpm bootstrap; it succeeds on Intel. Preserved all gates with scoped caches, pinned generator and bounded45-minute packaging budgets.
+- Implemented expiry-safe offline ownership272 and shared verified-token boundary273; corrected Keychain UUID variant parity. No actual refresh/restore or OS HTTP binding yet.
+- Rehearsed the focused slices together:1,259 unit,140 browser, six phone-browser, Mac63/iPhone38 host cases, strict checks, both frontends and unsigned packages pass locally. Deterministic Cloud artifact, five templates and pinned Node24 isolated smoke pass with zero network attempts.
+- Published refreshed HTTP259/login264 heads for exact-source CI. No new PR merged.
+
+**State now:**
+- Main f06853b; CI source b88db0e has three passing jobs and an actual iPhone link failure. Explicit ARM64 Simulator selection and executable verification are under validation. The rehearsal branch is local only and never an integration PR.
+- Default apps remain Local; phone work held; previous AWS inspection spent and eleven disabled regions unknown. Cloud audit/hosting blockers remain.
+
+**Next:**
+- Finish scripts/build-iphone-simulator.mjs correction in CI267, obtain all four exact-head hosted passes, then merge with reviewed no-reply metadata and update GitHub/Project. Roll the correction through focused app PRs in bounded dependency-order waves; keep266 open until rollout.
+
+**Decisions:**
+- Expiry removes credential access without discarding the original owner's offline draft lifetime.
+- Local integration results supplement each source gate. They cannot replace hosted checks, independent review or connected/phone acceptance.
+
+
+## 2026-12-24 — Verify owner-bound refresh and combined native integration
+
+**Did:**
+- Built/published refresh boundary352e4e3 under274 after pre-codee557288. One bounded grant, original-owner verification, rotation handling and cancellation; no automatic refresh or persistence.
+- Passed final1,269 unit cases/94 files (42 new), two browser Web Crypto cases, TypeScript/format, both frontends and54.7KB browser bundle. Corrected a wrong browser-test selector and incomplete expiry-fixture edit before final green checks; no production weakening.
+- Combined rehearsal7ea746d passes1,301 unit/100 files,141 browser, six phone-layout and a fresh unsigned ARM64 Simulator archive. Earlier native host/Cloud evidence remains separately scoped to unchanged inputs.
+- Published CI/helper correction to HTTP259/login264/browser265 and prepared guarded normal merges for259/264. Saved docs/reports/2026-12-24-native-cloud-progress.md with usable/remaining scope and rough AI estimates.
+
+**State now:**
+- Main f06853b, no new merges. CI267 source38a4884 has three passes and the iPhone prerequisite job still running. Other final-head runs remain pending.
+- Default apps remain Local, Cloud is off, phone work held and AWS approval spent. Persistent authentication, OS HTTP/runtime, tier activation and Cloud/connected acceptance remain.
+
+**Next:**
+- Finish267's exact source gates and run scratch/iphone-dogfood/merge-ci-pr267.py only when green/current. Then process259/264 through merge-native-ready.py and verify actual GitHub/Project/main state. Open focused272/273/274 PRs and continue the bounded rollout with their dependencies.
+
+**Decisions:**
+- Keychain CAS must durably commit rotated credentials before any future renewed session is published. No retry after ambiguous rotation.
+
+
+## 2026-12-24 — Merge CI, native HTTP and verified volatile login
+
+**Did:**
+- Merged267/bf75526,259/080e9bd and264/de93de6 after all four final-head source checks passed. Merge trees equal tested source trees, no-reply metadata and normal pushes verified. GitHub/Project states and primary fast-forwards confirmed;258/260 closed,266 stays open for rollout.
+- Built/published Apple URLSession transport354329e in277 and opened shared verification276. No default configuration or real provider/network/device request.
+- Final combined rehearsalf8cfda2 passes1,335 unit/101 files,142 browser, six phone-layout,70 Mac/45 iPhone host, strict checks, Mac packaging and unsigned Simulator. Two Mac/one iPhone opt-in fixtures remain ignored. Registration union preserves16 Cloud commands on both targets.
+- Updated51 with primary documentation showing Lake inventory is regional; drafted an unsent sanitized question. No evidence gap or readiness policy was bypassed.
+
+**State now:**
+- Main de93de6, actual-main CI51544192492 queued. Source gates are proven; separate main gates are not yet passed. Installed phone/default Mac remain Local and Cloud is off.
+- Browser265 is still in CI. Keychain271 receives the reviewed CI/RFC-UUID correction; other focused native slices remain unmerged. All phone work held and previous AWS allowance spent.
+
+**Next:**
+- Merge each remaining ready PR after focused review/dependencies/final-head gates; preserve fresh local merge validation for registration conflicts and actual-main evidence separately. Continue secure initial sign-in/sign-out before restore/refresh and runtime activation.
+
+**Decisions:**
+- Credential persistence and its sign-out fence must be acknowledged before publishing success; compiled transport is not managed/physical acceptance.
+
+
+## 2026-12-24 — Merge browser/token foundations and build persistent account lifecycle
+
+**Did:**
+- Merged265/e955ba2 and276/1dd9b67 after all four final-source gates and separate local combined-merge validation. Verified feature blobs, no-reply metadata, GitHub/Project and primary fast-forwards.
+- Built initial persistence278 with original nonce, conditional reservation/active acknowledgement, late-write fencing, durable logout failure/retry and expiry-safe account lifetime. Restore/refresh and runtime activation remain separate.
+- Passed1,267 unit,141 browser, six phone-layout, TypeScript/both frontends, strict native checks and43 Mac/18 iPhone host cases. Mac packaging/Simulator still running; two Mac/one iPhone fixtures ignored.
+- Rebased no history: normally merged current main into Keychain8f24188 and workspace05b1967, retargeted their PRs to main and restarted exact-source gates. Source feature blobs remain unchanged. Prepared explicit cache registration union for validation.
+
+**State now:**
+- Main1dd9b67; actual-main CI51550896226 pending. Core278 remains uncommitted/unpublished. Cloud off, phone held, AWS allowance spent,11 disabled regions unknown.
+
+**Next:**
+- Finish native-persistent-full-native.log, review/commit278 and open its focused PR after parent integration. Process271/277/269 and cache-stack final-head gates normally; keep266 and250's actual-main gate open honestly. Continue restore/refresh and runtime in separate planned slices.
+
+**Decisions:**
+- Use isolated per-worktree Cargo outputs for differing native build-script inputs; an old shared archive caused a linker failure, corrected by rebuilding without production changes.
+
+
+## 2026-12-24 — Merge native HTTP/Keychain and wire account runtime
+
+**Did:**
+- Merged277/f7a1db7 and271/fceb16f after all four exact-source gates and separate full combined-merge checks, with preserved registrations/CC inputs, no-reply metadata and GitHub/Project/primary verification.
+- Opened persistence281 (now3f90c06) and restore283/95f3f3e. Corrected cleanup competing with explicit logout. Core full1271 unit/141 browser/six phone-layout passes; restore1339/144/six passes, with source gates and parents pending.
+- Built runtime284 after plan7a288f2: native public capability, deterministic public profile namespace, profile-bound cache/Keychain and nonblocking Mac/iPhone account wiring.1405 unit/151 browser and focused native checks pass; phone-fixture correction and packaging remain under validation.
+- Recorded the broader Core history scanner false positive at public pre-code documentation and corrected fail-fast shell handling. Focused PR scans pass; no real credential, exclusion or rewritten history.
+
+**State now:**
+- Mainfceb16f. Separate actual-main checks pending. Default/installed apps Local; Cloud off, phone held, AWS allowance spent and11 disabled regions unknown.
+- New runtime remains uncommitted and unpublished, isolated on codex/native-account-runtime. Temporary parent assemblies are only focused PR bases, never wholesale main integrations.
+
+**Next:**
+- Finish native-account-runtime-phone-recheck.log, then full runtime frontend/native/package checks, focused source review and a separate PR for284. Process remaining source gates/parent-order merges and250's actual-main requirement. Keep244/245/247 and Cloud blockers open honestly.
+
+**Decisions:**
+- Old public-profile and unscoped Cloud experiment storage stays untouched; a new profile does not imply erasure or automatic adoption.
+
+
+## 2026-12-24 — Complete native runtime validation and record integration holds
+
+**Did:**
+- Published runtime561171a as PR285 after1405 unit/151 browser/seven phone-layout,76 Mac/51 iPhone host, strict checks, both frontends, Mac package, unsigned Simulator and11 production Chrome offline checks. Two Mac/one iPhone opt-in fixtures remain ignored.
+- Validated workspace269's exact combined candidate on mainfceb16f:1276 unit/140 browser/six phone-layout/types/frontends. Left it staged pending all four source gates.
+- Confirmed main has no native Rust caches yet and sibling-PR cache isolation prevents source runs from seeding it. No duplicate merged-source active runs were found or canceled;266 remains open.
+- Prepared a more specific unsent AWS shadow-store visibility question and updated51. Verified247 is Blocked while phone/hosting acceptance is held.
+
+**State now:**
+- Mainfceb16f, seven foundation PRs merged.281/283/285 and the remaining cache/workspace/callback/doc slices await hosted native gates/dependencies. No actual-main proof or connected app is claimed.
+- Installed phone/default apps Local, Cloud off, phone held, prior AWS allowance spent and11 disabled regions unknown.
+
+**Next:**
+- Check run51551225250, then use scratch/iphone-dogfood/finalize-workspace-merge.py only after live source/main/review assertions pass. Continue dependency-order merges,250's separate actual-main gate and266 rollout evidence. Cloud requires authoritative evidence from the unsent shadow-coverage question; never query disabled endpoints or reuse the spent lease.
+
+**Decisions:**
+- Retain all hosted gates; local success cannot turn a queued source check into a pass.
+
+## 2026-12-24 — Diagnose native CI timeout and prepare current-main cache merge
+
+**Did:**
+- Preserved persistence281's hosted45-minute timeout evidence: preceding native/Simulator/device-archive steps passed, but the mandatory final Simulator rebuild was canceled. Stopped the remaining doomed run and marked278/281 Blocked.
+- Opened286/PR287 at c349ebd after pre-code plan fbda834. Changed only both native job limits45 to60; exact whole-file comparison, YAML, whitespace, no-reply identity and focused secret checks pass. Its four hosted gates are pending.
+- Prepared cache251's exact candidate against mainfceb16f. Two module unions preserve all11 Cloud commands and existing browser/HTTP/Keychain build inputs; all other feature blobs match171d42f.
+- Validated1275 unit/137 browser/six phone-layout,56 Mac/31 iPhone host, strict checks, both frontends and Mac packaging on that candidate. Two Mac/one iPhone opt-in fixtures ignored; unsigned Simulator compilation is running at15:48.
+
+**State now:**
+- Mainfceb16f, no additional merge claimed. Cache251 and workspace269 remain staged; all hosted gates and main/base invariants must pass before normal merge.250 remains open until actual-main evidence.
+- Cloud off, earlier AWS approval spent, shadow-coverage question unsent, physical-phone work held. No new AWS/provider/private configuration, deployment or phone operation.
+
+**Next:**
+- Collect local command23925/cache-current-merge-checks.log; freeze its complete proof only on exit0. Check current source gates. Use prepared finalizers only for live passing exact sources and unchanged bases; process287 rollout and250/266 actual-main evidence separately.
+
+**Decisions:**
+- Keep every test/build assertion and test deadline; allow a bounded additional15 minutes for cold native job execution. Canceled/timed-out checks remain non-passing.
+
+**15:49 follow-up:** Cache251's complete unsigned ARM64 Simulator build passes and local command23925 exits0. Frozen combined proofaa302717 records1275 unit/137 browser/six phone-layout,56 Mac/31 iPhone host, strict checks, both frontends, Mac packaging and unsigned Simulator. Staged secret scan passes. Neither source CI nor an actual-main pass is implied.
+
+## 2026-12-24 — Complete handover for a new session
+
+**Did:**
+- Wrote docs/reports/2026-12-24-session-handover.md with full source/branch/run tables, dependency order, staged merge trees, validation evidence, known failures, holds and exact first commands.
+- Refreshed live GitHub metadata at17:43: six sources all-four green;253/281/283 have native timeout/cancellation blockers;287 and main remain incomplete. Preserved public failure annotations.
+- Verified primary/remote mainfceb16f and both staged candidate trees; no helper, app merge or app test was run during this documentation turn.
+- Added a frozen journal entry and updated INDEX on the existing handoff branch; prepared a fresh ignored resume and five-line pointer.
+
+**State now:**
+- Cache251 and workspace269 have tested staged candidates against the same base. Merging either invalidates the other's base assertion. Current source-green status does not replace combined/review/policy or actual-main gates.
+- Cloud remains off, AWS allowance spent, question drafts unsent and physical-phone work held. Installed phone remains earlier Local Dogfood.
+
+**Next:**
+- A new session starts from rootRESUME.md and the complete handover, refreshes live source/main/review checks, then processes eligible focused merges and287 rollout. Preserve250/266 actual-main gates and all Cloud/phone holds.
+
+**Decisions:**
+- Keep the handover turn documentation-only. Preserve historical snapshots and current staged work; do not silently merge or restart operations while preparing the handoff.

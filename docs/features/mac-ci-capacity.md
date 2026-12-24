@@ -48,3 +48,7 @@ Before code: explicitly select ARCHS=arm64 and ONLY_ACTIVE_ARCH=NO for its unsig
 The first local archive links successfully with explicit ARM64 settings. Its new post-build assertion initially used the generated target name rather than the actual executable name; Info.plist identifies the executable as Synkies. Corrected that path and directly verified its arm64 slice. A complete helper rerun must also pass before source publication. This local Apple Silicon evidence does not replace the hosted Intel check.
 
 The complete helper rerun passes with the corrected executable assertion (mac-ci-arm64-simulator-final.log). Syntax, formatting and whitespace checks also pass. Hosted all-four validation remains pending.
+
+## Homebrew setting scope
+
+HOMEBREW_NO_AUTO_UPDATE suppresses Brew's automatic metadata update, and HOMEBREW_NO_INSTALL_UPGRADE prevents upgrading an already installed requested formula during install. These flags do not freeze dependency resolution: the observed ephemeral Intel runner can install or upgrade required dependencies. The commands remain confined to that CI VM; no formula installation or system upgrade is performed on Sandip's Mac. This clarifies the earlier shorthand about disabled automatic upgrades without changing a job or its gates.
