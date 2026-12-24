@@ -1,3 +1,7 @@
+import {
+  NativeCloudAccount,
+  type NativeCloudAccountProps,
+} from "../../web/src/native-cloud-ui";
 import { useEffect, useRef, useState } from "react";
 import {
   newNote,
@@ -154,7 +158,9 @@ function PhoneEditor({
   );
 }
 
-export function IphoneApp() {
+export function IphoneApp({
+  cloudAccount,
+}: { cloudAccount?: NativeCloudAccountProps } = {}) {
   const [notes, setNotes] = useState<Note[]>([]);
   const [section, setSection] = useState<NoteState>("active");
   const [editor, setEditor] = useState<Note | null>(null);
@@ -331,6 +337,7 @@ export function IphoneApp() {
       {query.trim() && search.total > search.results.length && (
         <button onClick={() => setLimit(limit + 80)}>Show more results</button>
       )}
+      {cloudAccount && <NativeCloudAccount {...cloudAccount} />}
       <p className="iphone-cloud-status">
         Cloud storage is not available in this build. Notes stay on this iPhone.
       </p>

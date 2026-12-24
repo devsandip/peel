@@ -1,0 +1,151 @@
+import "@vitejs/plugin-react/preamble";
+import "../../apps/web/src/styles.css";
+import { useState } from "react";
+import { createRoot } from "react-dom/client";
+import { deleteDB } from "idb";
+import {
+  CloudNativeLogin,
+  NATIVE_CALLBACKS,
+} from "../../apps/web/src/cloud-native-login";
+import { CloudNativeWorkspaceSession } from "../../apps/web/src/cloud-native-workspace-session";
+import {
+  NativeCloudAccount,
+  NativeCloudWorkspace,
+} from "../../apps/web/src/native-cloud-ui";
+import { IndexedDBCloudStateStore } from "../../packages/cloud-protocol/src/store-idb";
+import type { CloudScope } from "../../packages/cloud-protocol/src/durable";
+import type { CloudNativeSession } from "../../apps/web/src/cloud-native-http";
+const config = Reflect.get(window, "nativeCloudConfig") as {
+  api: string;
+  token: string;
+  scope: CloudScope;
+  jwks: unknown;
+};
+const prefix = new URL(location.href).searchParams.get("db");
+if (
+  !prefix ||
+  !/^peel-m0-cloud-native-wiring-[a-z0-9-]+$/.test(prefix) ||
+  new URL(config.api).hostname !== "127.0.0.1"
+)
+  throw Error("Owned native Cloud fixture required");
+let browserEntered = false;
+let nonce = "",
+  releaseBrowser: (() => void) | null = null,
+  holdBrowser = false;
+const stores: IndexedDBCloudStateStore[] = [];
+const fetcher: typeof fetch = async (value, init) => {
+  const url = new URL(String(value));
+  if (url.pathname === "/oauth2/token")
+    return Response.json(await window.syntheticNativeTokens(nonce));
+  if (url.pathname.endsWith("/.well-known/jwks.json"))
+    return Response.json(config.jwks);
+  if (url.origin !== "https://synthetic-api.example")
+    throw Error("Fixture destination refused");
+  // Explicit test-only native HTTP proxy: real SQLite server, injected fixture caller authority.
+  const headers = new Headers(init?.headers);
+  headers.delete("authorization");
+  headers.set("x-synthetic-fixture", config.token);
+  const response = await fetch(new URL(url.pathname + url.search, config.api), {
+    ...init,
+    headers,
+    mode: "cors",
+    credentials: "omit",
+  });
+  return new Response(await response.arrayBuffer(), {
+    status: response.status,
+    headers: response.headers,
+  });
+};
+const login = new CloudNativeLogin(
+  {
+    providerOrigin: "https://synthetic-login.example",
+    userPoolId: "us-east-1_Synthetic",
+    clientId: "syntheticNative",
+    requiredScope: "peel/sync",
+    callbackUri: NATIVE_CALLBACKS[0],
+  },
+  async (url) => {
+    browserEntered = true;
+    const auth = new URL(url);
+    nonce = auth.searchParams.get("nonce")!;
+    if (holdBrowser)
+      await new Promise<void>((done) => {
+        releaseBrowser = done;
+      });
+    return `${NATIVE_CALLBACKS[0]}?state=${auth.searchParams.get("state")}&code=synthetic`;
+  },
+  fetcher,
+);
+let prepared: CloudNativeWorkspaceSession | null = null;
+const workspace = (session: CloudNativeSession) =>
+  new CloudNativeWorkspaceSession(
+    { origin: "https://synthetic-api.example" },
+    session,
+    async () => {
+      const store = new IndexedDBCloudStateStore(`${prefix}-${stores.length}`);
+      stores.push(store);
+      return store;
+    },
+    fetcher,
+  );
+function Harness() {
+  const [model, setModel] = useState<CloudNativeWorkspaceSession | null>(null),
+    [open, setOpen] = useState(false);
+  return (
+    <>
+      <NativeCloudAccount
+        login={login}
+        workspace={workspace}
+        onPrepared={(model) => {
+          prepared = model;
+          setModel(model);
+        }}
+      />
+      {model && !open && (
+        <button onClick={() => setOpen(true)}>
+          Open synthetic Cloud workspace
+        </button>
+      )}
+      {model && open && <NativeCloudWorkspace session={model} />}
+    </>
+  );
+}
+const root = createRoot(document.getElementById("fixture")!);
+root.render(<Harness />);
+window.nativeCloudFixture = {
+  browserEntered: () => browserEntered,
+  holdBrowser: () => {
+    browserEntered = false;
+    holdBrowser = true;
+  },
+  releaseBrowser: () => {
+    releaseBrowser?.();
+    releaseBrowser = null;
+    holdBrowser = false;
+  },
+  signOut: login.signOut,
+  destroy: async () => {
+    releaseBrowser?.();
+    root.unmount();
+    login.signOut();
+    await Promise.all(
+      (prepared?.retained()?.owners.retainedOwners() ?? []).map((x) =>
+        x.session.flush().catch(() => {}),
+      ),
+    );
+    await Promise.all(stores.map((s) => s.close()));
+    await Promise.all(stores.map((_, i) => deleteDB(`${prefix}-${i}`)));
+  },
+};
+declare global {
+  interface Window {
+    syntheticNativeTokens: (nonce: string) => Promise<unknown>;
+    nativeCloudFixture: {
+      browserEntered: () => boolean;
+      holdBrowser: () => void;
+      releaseBrowser: () => void;
+      signOut: () => void;
+      destroy: () => Promise<void>;
+    };
+  }
+}

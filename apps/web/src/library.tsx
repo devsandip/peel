@@ -1,4 +1,8 @@
 import {
+  NativeCloudAccount,
+  type NativeCloudAccountProps,
+} from "./native-cloud-ui";
+import {
   useEffect,
   useMemo,
   useRef,
@@ -31,7 +35,9 @@ import { NativeFolderSettings } from "./native-library";
 import { NativeShortcutSettings } from "./native-shortcuts";
 import { NativeLoginItemSettings } from "./native-login-item";
 
-export function Library() {
+export function Library({
+  cloudAccount,
+}: { cloudAccount?: NativeCloudAccountProps } = {}) {
   const offline = useSyncExternalStore(
     subscribeOfflineShell,
     offlineShellState,
@@ -655,6 +661,7 @@ export function Library() {
       )}
       {settings && (
         <Settings
+          cloudAccount={cloudAccount}
           onClose={() => setSettings(false)}
           onExport={() => void exportAll()}
           onImport={() => file.current?.click()}
@@ -675,10 +682,12 @@ export function Library() {
   );
 }
 function Settings({
+  cloudAccount,
   onClose,
   onExport,
   onImport,
 }: {
+  cloudAccount?: NativeCloudAccountProps;
   onClose: () => void;
   onExport: () => void;
   onImport: () => void;
@@ -800,6 +809,7 @@ function Settings({
             <NativeFolderSettings />
             <NativeShortcutSettings />
             <NativeLoginItemSettings />
+            {cloudAccount && <NativeCloudAccount {...cloudAccount} />}
             <h3>Desktop</h3>
             <p>
               Command Shift L opens the library. Choose your global capture and
