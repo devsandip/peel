@@ -4,6 +4,7 @@ import {
   type NativeCloudCredentialStore,
 } from "../../../packages/storage/src/native-cloud-credentials";
 import type { CloudNativeSession } from "./cloud-native-http";
+import { createCloudNativeRefresh } from "./cloud-native-refresh";
 import {
   captureCloudNativeLoginConfig,
   exchangeCloudNativeSignIn,
@@ -17,6 +18,7 @@ import {
 } from "./cloud-native-login";
 
 export const NATIVE_SIGN_OUT_DEADLINE_MS = 10_000;
+export const NATIVE_RESTORE_DEADLINE_MS = 10_000;
 type Store = Pick<NativeCloudCredentialStore, "read" | "write">;
 type Hint = { sessionId: string; revision: string };
 const unavailable = () =>
@@ -31,11 +33,12 @@ const fence = (sessionId: string): NativeCredentialRecord =>
     refreshToken: null,
   });
 
-/** Initial interactive persistence only. Restore, refresh and tier selection are caller-owned. */
+/** Explicit interactive login or cold restore. Runtime/tier selection remains caller-owned. */
 export class CloudNativePersistentLogin implements NativeAccountController {
   private readonly config: CloudNativeLoginConfig;
   private readonly readCredential: Store["read"];
   private readonly writeCredential: Store["write"];
+  private readonly renew: ReturnType<typeof createCloudNativeRefresh>;
   private generation = 0;
   private retired = false;
   private attempt: AbortController | null = null;
@@ -44,6 +47,7 @@ export class CloudNativePersistentLogin implements NativeAccountController {
     session: CloudNativeSession;
   } | null = null;
   private task: Promise<CloudNativeSession> | null = null;
+  private restoreTask: Promise<CloudNativeSession | null> | null = null;
   private logoutTask: Promise<void> | null = null;
   private rejectLogout: (() => void) | null = null;
   private view: NativeLoginView = Object.freeze({ kind: "signed-out" });
@@ -56,6 +60,8 @@ export class CloudNativePersistentLogin implements NativeAccountController {
   ) {
     try {
       this.config = captureCloudNativeLoginConfig(input, authorize, fetcher);
+      const { callbackUri: _callback, ...refreshConfig } = this.config;
+      this.renew = createCloudNativeRefresh(refreshConfig, fetcher);
       if (
         typeof store?.read !== "function" ||
         typeof store.write !== "function"
@@ -93,6 +99,7 @@ export class CloudNativePersistentLogin implements NativeAccountController {
     this.live?.controller.abort();
     this.live = null;
     this.task = null;
+    this.restoreTask = null;
   }
   private async read() {
     const value = await this.readCredential();
@@ -107,6 +114,10 @@ export class CloudNativePersistentLogin implements NativeAccountController {
     return result;
   }
   private async cleanCandidates(candidates: readonly Hint[]) {
+    // Let the explicit logout fence win before this attempt's best-effort cleanup.
+    // Otherwise both can race on the same revision and unnecessarily refuse logout.
+    const logout = this.logoutTask;
+    if (logout) await logout.catch(() => {});
     // No absent insert, deletion or read-following retry. Only this attempt's revisions.
     for (const hint of [...candidates].reverse()) {
       try {
@@ -116,9 +127,173 @@ export class CloudNativePersistentLogin implements NativeAccountController {
       }
     }
   }
+  private installSession(
+    controller: AbortController,
+    generation: number,
+    ownerSubject: string,
+    sessionId: string,
+    credential: string,
+    expiresAt: number,
+  ): CloudNativeSession {
+    const signal = controller.signal;
+    let accessToken = credential,
+      expired = false;
+    signal.addEventListener(
+      "abort",
+      () => {
+        accessToken = "";
+      },
+      { once: true },
+    );
+    const session: CloudNativeSession = Object.freeze({
+      ownerSubject,
+      sessionId,
+      signal,
+      credential: async (requestSignal: AbortSignal) => {
+        requestSignal.throwIfAborted();
+        signal.throwIfAborted();
+        if (this.retired || generation !== this.generation) throw unavailable();
+        if (expired || Date.now() >= expiresAt) {
+          if (!expired) {
+            expired = true;
+            accessToken = "";
+            this.publish({ kind: "sign-in-required", ownerSubject });
+          }
+          throw unavailable();
+        }
+        return { ownerSubject, sessionId, accessToken };
+      },
+    });
+    this.live = { controller, session };
+    return session;
+  }
+  /** One cold restore, including claim and rotated-credential acknowledgement. No retry. */
+  restore = (): Promise<CloudNativeSession | null> => {
+    if (this.restoreTask) return this.restoreTask;
+    if (
+      this.retired ||
+      this.task ||
+      this.live ||
+      this.logoutTask ||
+      this.view.kind === "sign-out-unavailable"
+    )
+      return Promise.reject(unavailable());
+    this.stopMemory();
+    const generation = this.generation,
+      controller = new AbortController(),
+      signal = controller.signal;
+    this.attempt = controller;
+    let rejectAbort!: () => void;
+    const aborted = new Promise<never>((_, reject) => {
+      rejectAbort = () => reject(unavailable());
+    });
+    void aborted.catch(() => {});
+    signal.addEventListener("abort", rejectAbort, { once: true });
+    const timer = setTimeout(
+      () => controller.abort(),
+      NATIVE_RESTORE_DEADLINE_MS,
+    );
+    const check = () => {
+      signal.throwIfAborted();
+      if (this.retired || generation !== this.generation) throw unavailable();
+    };
+    const candidates: Hint[] = [];
+    let published = false;
+    const pending = Promise.resolve().then(async () => {
+      try {
+        check();
+        const prior = await this.read();
+        check();
+        if (!prior || prior.phase !== "active") {
+          this.publish({ kind: "signed-out" });
+          check();
+          return null;
+        }
+        const sessionId = crypto.randomUUID();
+        const reserved: NativeCredentialRecord = Object.freeze({
+          version: 1,
+          phase: "pending",
+          ownerSubject: null,
+          sessionId,
+          revision: crypto.randomUUID(),
+          refreshToken: null,
+        });
+        candidates.push({ sessionId, revision: reserved.revision });
+        const reservedAck = await this.write(prior.revision, reserved);
+        check();
+        if (!reservedAck) throw unavailable();
+        const grant = await this.renew(
+          {
+            ownerSubject: prior.ownerSubject!,
+            refreshCredential: prior.refreshToken!,
+            ...(prior.originalNonce
+              ? { originalNonce: prior.originalNonce }
+              : {}),
+          },
+          signal,
+        );
+        check();
+        if (
+          grant.ownerSubject !== prior.ownerSubject ||
+          Date.now() >= grant.expiresAt
+        )
+          throw unavailable();
+        const active = validateNativeCredentialRecord({
+          version: 1,
+          phase: "active",
+          ownerSubject: grant.ownerSubject,
+          sessionId,
+          revision: crypto.randomUUID(),
+          refreshToken: grant.refreshCredential,
+          ...(prior.originalNonce
+            ? { originalNonce: prior.originalNonce }
+            : {}),
+        });
+        candidates.push({ sessionId, revision: active.revision });
+        const activeAck = await this.write(reserved.revision, active);
+        check();
+        if (!activeAck || Date.now() >= grant.expiresAt) throw unavailable();
+        const session = this.installSession(
+          controller,
+          generation,
+          grant.ownerSubject,
+          sessionId,
+          grant.accessToken,
+          grant.expiresAt,
+        );
+        published = true;
+        this.publish({ kind: "signed-in", ownerSubject: grant.ownerSubject });
+        check();
+        return session;
+      } catch {
+        if (!published) await this.cleanCandidates(candidates);
+        throw unavailable();
+      }
+    });
+    const task = Promise.race([pending, aborted])
+      .catch(() => {
+        controller.abort();
+        if (generation === this.generation && !this.retired) {
+          this.live = null;
+          this.publish({ kind: "unavailable" });
+        }
+        throw unavailable();
+      })
+      .finally(() => {
+        clearTimeout(timer);
+        signal.removeEventListener("abort", rejectAbort);
+        if (this.restoreTask === task) this.restoreTask = null;
+        if (this.attempt === controller) this.attempt = null;
+        if (this.live?.controller !== controller) controller.abort();
+      });
+    this.restoreTask = task;
+    this.publish({ kind: "restoring" });
+    return task;
+  };
   signIn = (): Promise<CloudNativeSession> => {
     if (
       this.retired ||
+      this.restoreTask ||
       this.logoutTask ||
       this.view.kind === "sign-out-unavailable"
     )
@@ -188,33 +363,14 @@ export class CloudNativePersistentLogin implements NativeAccountController {
         const activeAck = await this.write(reserved.revision, active);
         check();
         if (!activeAck || Date.now() >= expiresAt) throw unavailable();
-        let accessToken = grant.accessToken,
-          expired = false;
-        signal.addEventListener(
-          "abort",
-          () => {
-            accessToken = "";
-          },
-          { once: true },
-        );
-        const session: CloudNativeSession = Object.freeze({
+        const session = this.installSession(
+          controller,
+          generation,
           ownerSubject,
           sessionId,
-          signal,
-          credential: async (requestSignal: AbortSignal) => {
-            requestSignal.throwIfAborted();
-            check();
-            if (expired || Date.now() >= expiresAt) {
-              expired = true;
-              accessToken = "";
-              if (generation === this.generation)
-                this.publish({ kind: "sign-in-required", ownerSubject });
-              throw unavailable();
-            }
-            return { ownerSubject, sessionId, accessToken };
-          },
-        });
-        this.live = { controller, session };
+          grant.accessToken,
+          expiresAt,
+        );
         published = true;
         this.publish({ kind: "signed-in", ownerSubject });
         check();

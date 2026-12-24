@@ -103,6 +103,7 @@ export function NativeCloudAccount({
       }
     }
   };
+  const restoring = view.kind === "restoring";
   const signingOut = leaving || view.kind === "signing-out";
   const logoutFailed =
     error === "sign-out" || view.kind === "sign-out-unavailable";
@@ -114,15 +115,17 @@ export function NativeCloudAccount({
           ? "Signing out…"
           : logoutFailed
             ? "Sign-out did not finish. Retry before leaving."
-            : busy
-              ? "Preparing your Cloud account…"
-              : view.kind === "signed-in"
-                ? prepared
-                  ? "Signed in. Local storage is still selected."
-                  : "Signed in to Cloud."
-                : view.kind === "sign-in-required"
-                  ? "Sign in again to access Cloud. Your cached drafts remain available on this device."
-                  : "Sign in to prepare your Cloud library."}
+            : restoring
+              ? "Restoring your Cloud account…"
+              : busy
+                ? "Preparing your Cloud account…"
+                : view.kind === "signed-in"
+                  ? prepared
+                    ? "Signed in. Local storage is still selected."
+                    : "Signed in to Cloud."
+                  : view.kind === "sign-in-required"
+                    ? "Sign in again to access Cloud. Your cached drafts remain available on this device."
+                    : "Sign in to prepare your Cloud library."}
       </p>
       {(error || logoutFailed) && (
         <p role="alert">
@@ -132,12 +135,13 @@ export function NativeCloudAccount({
         </p>
       )}
       <button
-        disabled={busy || signingOut || logoutFailed}
+        disabled={busy || restoring || signingOut || logoutFailed}
         onClick={() => void signIn()}
       >
         {hasAccount ? "Sign in again" : "Sign in to Cloud"}
       </button>
       {(busy ||
+        restoring ||
         hasAccount ||
         signingOut ||
         logoutFailed ||
@@ -147,7 +151,7 @@ export function NativeCloudAccount({
             ? "Signing out…"
             : logoutFailed
               ? "Retry sign out"
-              : busy
+              : busy || restoring
                 ? "Cancel sign-in"
                 : "Sign out"}
         </button>
