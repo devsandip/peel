@@ -64,7 +64,7 @@ jobs:
       - run: pnpm exec vitest run tests/unit/cloud-ledger-store.test.ts tests/unit/cloud-run-ledger.test.ts tests/unit/cloud-expected-inventory.test.ts tests/unit/cloud-source-observations.test.ts tests/unit/cloud-inspection-identity.test.ts tests/unit/cloud-stack-metadata.test.ts tests/unit/cloud-fixed-target-metadata.test.ts tests/unit/cloud-artifact-bucket-metadata.test.ts tests/unit/cloud-artifact-object-metadata.test.ts tests/unit/cloud-cognito-pool-collisions.test.ts tests/unit/cloud-cognito-domain-collisions.test.ts tests/unit/cloud-run-manifest.test.ts tests/unit/cloud-manifest-storage.test.ts tests/unit/cloud-historical-inventory.test.ts tests/unit/cloud-retained-stack-metadata.test.ts tests/unit/cloud-retained-fixed-targets.test.ts tests/unit/cloud-retained-artifact-bucket.test.ts tests/unit/cloud-retained-cognito-pools.test.ts tests/unit/cloud-retained-cognito-domain.test.ts tests/unit/cloud-run-plan-context.test.ts tests/unit/cloud-run-reservation-binding.test.ts tests/unit/cloud-run-context-storage.test.ts tests/unit/cloud-stack-create-intent.test.ts tests/unit/cloud-journal-genesis.test.ts tests/unit/cloud-journal-files.test.ts tests/unit/cloud-journal-storage.test.ts tests/unit/cloud-journal-sources.test.ts tests/unit/cloud-stack-create-request.test.ts tests/unit/cloud-preparation-session.test.ts tests/unit/cloud-initial-guard-facts.test.ts tests/unit/cloud-stack-create-query.test.ts tests/unit/cloud-journal-v2-catalog.test.ts tests/unit/cloud-journal-v2-storage.test.ts tests/unit/cloud-note-cache-view.test.ts tests/unit/cloud-draft-session.test.ts tests/unit/cloud-note-upload.test.ts tests/unit/cloud-cached-library.test.ts tests/unit/cloud-library-download.test.ts tests/unit/cloud-download-web-transport.test.ts tests/unit/cloud-mutation-web-transport.test.ts tests/unit/cloud-library-owners.test.ts tests/unit/cloud-library-context.test.ts tests/unit/cloud-web-sessions.test.ts tests/unit/cloud-library-context-web.test.ts tests/unit/cloud-browser-workspace-session.test.ts tests/unit/cloud-change-hints.test.ts tests/unit/cloud-hint-catchup.test.ts tests/unit/cloud-connection-tickets.test.ts tests/unit/cloud-connection-ticket-web.test.ts tests/unit/cloud-websocket-authorizer.test.ts tests/unit/cloud-connection-registry.test.ts tests/unit/cloud-conflict-resolution.test.ts
   native:
     runs-on: macos-26-intel
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -108,7 +108,7 @@ jobs:
         run: xcrun lipo apps/native/src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Synkies.app/Contents/MacOS/peel -verify_arch arm64
   iphone-simulator:
     runs-on: macos-26-intel
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
