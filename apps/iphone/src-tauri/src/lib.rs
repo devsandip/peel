@@ -1,5 +1,7 @@
 #[path = "../../../native/src-tauri/src/cloud_auth_browser.rs"]
 mod cloud_auth_browser;
+#[path = "../../../native/src-tauri/src/cloud_http.rs"]
+mod cloud_http;
 #[path = "../../../native/src-tauri/src/cloud_keychain.rs"]
 mod cloud_keychain;
 #[path = "../../../native/src-tauri/src/db.rs"]
@@ -152,6 +154,9 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            cloud_http::native_cloud_begin_http,
+            cloud_http::native_cloud_finish_http,
+            cloud_http::native_cloud_cancel_http,
             cloud_keychain::native_cloud_credential_read,
             cloud_keychain::native_cloud_credential_write,
             cloud_keychain::native_cloud_credential_delete,
