@@ -105,7 +105,7 @@ jobs:
       - run: rustup target add aarch64-apple-darwin
       - run: pnpm mac:build --target aarch64-apple-darwin
       - name: Verify ARM64 Mac package
-        run: lipo -verify_arch arm64 apps/native/src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Synkies.app/Contents/MacOS/peel
+        run: xcrun lipo apps/native/src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Synkies.app/Contents/MacOS/peel -verify_arch arm64
   iphone-simulator:
     runs-on: macos-26-intel
     timeout-minutes: 45
@@ -131,7 +131,7 @@ jobs:
           curl --fail --silent --show-error --location --connect-timeout 10 --max-time 60 --retry 2 https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip --output "$app_xcodegen_dir/xcodegen.zip"
           printf '%s  %s\n' '85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b' "$app_xcodegen_dir/xcodegen.zip" | shasum -a 256 -c -
           unzip -q "$app_xcodegen_dir/xcodegen.zip" -d "$app_xcodegen_dir"
-          lipo -verify_arch x86_64 "$app_xcodegen_dir/xcodegen/bin/xcodegen"
+          xcrun lipo "$app_xcodegen_dir/xcodegen/bin/xcodegen" -verify_arch x86_64
           test "$("$app_xcodegen_dir/xcodegen/bin/xcodegen" --version)" = 'Version: 2.49.1'
           echo "$app_xcodegen_dir/xcodegen/bin" >> "$GITHUB_PATH"
       - name: Prepare iPhone generation prerequisites
